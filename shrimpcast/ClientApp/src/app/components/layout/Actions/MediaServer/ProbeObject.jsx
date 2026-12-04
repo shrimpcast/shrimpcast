@@ -64,6 +64,19 @@ const ProbeObject = ({ setStreams, url, title, type }) => {
         }));
         streams.customHeaders = `${customHeaders.map((h) => `${h.header}: ${h.value}`).join("\r\n")}\r\n`;
         streams.videoStreamProbeForceHLS = forceHls;
+        streams.subtitleStreams = response.streams
+          .filter((s) => s.codec_type === "subtitle")
+          .map((stream, index) => ({
+            label:
+              `SUBTITLE ${index}` +
+              `${stream.tags?.language ? " - " + stream.tags.language.toUpperCase().trim() : ""}` +
+              `${stream.tags?.title ? " (" + stream.tags.title.toUpperCase().trim() + ")" : ""}`,
+            index: index,
+          }));
+
+        if (streams.subtitleStreams.length) {
+          streams.subtitleStreams.unshift({ label: "SELECT A SUBTITLE", index: null });
+        }
       }
 
       if (type === "all" || type === "audio") {
