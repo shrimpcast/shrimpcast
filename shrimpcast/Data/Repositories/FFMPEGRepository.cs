@@ -513,7 +513,7 @@ namespace shrimpcast.Data.Repositories
 
             var isPassthrough = stream.VideoEncodingPreset == "PASSTHROUGH";
             var hasWatermark = !isPassthrough && !string.IsNullOrEmpty(stream.Watermark);
-            var hasSubtitles = !isPassthrough && !string.IsNullOrEmpty(stream.Subtitles);
+            var hasSubtitles = !isPassthrough && (!string.IsNullOrEmpty(stream.Subtitles) || stream.SubtitleStreamIndex != null);
             var hasStats = !isPassthrough && stream.ShowStats;
 
             if (hasWatermark)
@@ -537,7 +537,18 @@ namespace shrimpcast.Data.Repositories
                 var subs = string.Empty;
                 if (hasSubtitles)
                 {
-                    subs = $"subtitles='{stream.Subtitles!.Replace(@"\", "/").Replace(":", @"\:")}'";
+                    string subtitleSource, subtitleIndex = subs;
+                    if (!string.IsNullOrEmpty(stream.Subtitles))
+                    {
+                        subtitleSource = stream.Subtitles;
+                    }
+                    else
+                    {
+                        subtitleSource = ingressUri;
+                        subtitleIndex = $":si={stream.SubtitleStreamIndex}";
+                    }
+
+                    subs = $"subtitles='{subtitleSource.Replace(@"\", "/").Replace(":", @"\:")}'{subtitleIndex}";
                 }
 
                 var drawText = string.Empty;
