@@ -73,6 +73,7 @@ builder.Services.AddScoped<IFFMPEGRepository, FFMPEGRepository>();
 builder.Services.AddScoped<IRTMPEndpointRepository, RTMPEndpointRepository>();
 builder.Services.AddScoped<IReportMetricsService, ReportMetricsService>();
 builder.Services.AddScoped<IDatabaseBackupService, DatabaseBackupService>();
+builder.Services.AddScoped<ICachedRemoteMediaInfoRepository, CachedRemoteMediaInfoRepository>();
 
 builder.Services.AddHangfire(configuration => configuration
                 .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

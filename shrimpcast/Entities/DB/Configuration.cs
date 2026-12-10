@@ -112,6 +112,9 @@ namespace shrimpcast.Entities.DB
                         new { name = nameof(config.VoteSkipMaxTimeMinutes).ToLower(), label = "Max vote skip time (mins)", value = config.VoteSkipMaxTimeMinutes },
                         new { name = nameof(config.MinSentToParticipate).ToLower(), label = "Minimum sent to participate", value = config.MinSentToParticipate },
                         new { name = nameof(config.PollTitle).ToLower(), label = "Poll title", value = config.PollTitle },
+                        new { name = nameof(config.AutomaticModeMediaLanguage).ToLower(), label = "Automatic media language", value = config.AutomaticModeMediaLanguage },
+                        new { name = nameof(config.TorrentClawApiKey).ToLower(), label = "TorrentClaw Api Key", value = config.TorrentClawApiKey },
+                        new { name = nameof(config.TorboxApiKey).ToLower(), label = "TorBox Api Key", value = config.TorboxApiKey },
                     }
                 },
                 new

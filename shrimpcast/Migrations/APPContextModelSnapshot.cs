@@ -97,6 +97,34 @@ namespace shrimpcast.Migrations
                     b.ToTable("BingoOption", (string)null);
                 });
 
+            modelBuilder.Entity("shrimpcast.Entities.DB.CachedRemoteMediaInfo", b =>
+                {
+                    b.Property<int>("CachedRemoteMediaInfoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("CachedRemoteMediaInfoId"));
+
+                    b.Property<int?>("EpisodeNo")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsShowType")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MediaUrl")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SeasonNo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TMDBId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("CachedRemoteMediaInfoId");
+
+                    b.ToTable("CachedRemoteMediaInfo", (string)null);
+                });
+
             modelBuilder.Entity("shrimpcast.Entities.DB.Configuration", b =>
                 {
                     b.Property<int>("ConfigurationId")
@@ -116,6 +144,10 @@ namespace shrimpcast.Migrations
 
                     b.Property<int>("AutoMarkingUserCountThreshold")
                         .HasColumnType("integer");
+
+                    b.Property<string>("AutomaticModeMediaLanguage")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("BTCServerApiKey")
                         .HasColumnType("text");
@@ -206,6 +238,9 @@ namespace shrimpcast.Migrations
                     b.Property<string>("IPServiceApiURL")
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsPollAutomaticMode")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LbAuthToken")
                         .HasColumnType("text");
 
@@ -283,6 +318,9 @@ namespace shrimpcast.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PollAutomaticModeStream")
+                        .HasColumnType("text");
+
                     b.Property<string>("PollTitle")
                         .IsRequired()
                         .HasColumnType("text");
@@ -341,6 +379,13 @@ namespace shrimpcast.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("StripeWebhookSecret")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TorboxApiKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TorrentClawApiKey")
                         .HasColumnType("text");
 
                     b.Property<bool>("TurnstileManagedMode")
