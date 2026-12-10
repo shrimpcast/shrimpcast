@@ -24,6 +24,7 @@ namespace shrimpcast.Data.Context
         public DbSet<Source> Sources { get; set; }
         public DbSet<MediaServerStream> MediaServerStreams { get; set; }
         public DbSet<RTMPEndpoint> RTMPEndpoints { get; set; }
+        public DbSet<CachedRemoteMediaInfo> CachedRemoteMediaInfo { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -54,6 +55,7 @@ namespace shrimpcast.Data.Context
             modelBuild.Entity<Source>().ToTable("Source");
             modelBuild.Entity<MediaServerStream>().ToTable("MediaServerStreams");
             modelBuild.Entity<RTMPEndpoint>().ToTable("RTMPEndpoints");
+            modelBuild.Entity<CachedRemoteMediaInfo>().ToTable("CachedRemoteMediaInfo");
         }
     }
 }

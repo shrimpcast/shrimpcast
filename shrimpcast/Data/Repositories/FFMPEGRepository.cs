@@ -11,9 +11,10 @@ using System.Text.Json.Nodes;
 
 namespace shrimpcast.Data.Repositories
 {
-    public class FFMPEGRepository(IMediaServerStreamRepository mediaServerStreamRepository, Processes<SiteHub> processes, MediaServerLogs<SiteHub> mediaServerLogs, Connections<SiteHub> activeConnections) : IFFMPEGRepository
+    public class FFMPEGRepository(IMediaServerStreamRepository mediaServerStreamRepository, ICachedRemoteMediaInfoRepository cachedRemoteMediaInfoRepository, Processes<SiteHub> processes, MediaServerLogs<SiteHub> mediaServerLogs, Connections<SiteHub> activeConnections) : IFFMPEGRepository
     {
         private readonly IMediaServerStreamRepository _mediaServerStreamRepository = mediaServerStreamRepository;
+        private readonly ICachedRemoteMediaInfoRepository _cachedRemoteMediaInfoRepository = cachedRemoteMediaInfoRepository;
         private readonly Processes<SiteHub> _processes = processes;
         private readonly MediaServerLogs<SiteHub> _mediaServerLogs = mediaServerLogs;
         private readonly Connections<SiteHub> _activeConnections = activeConnections;
@@ -201,11 +202,11 @@ namespace shrimpcast.Data.Repositories
                         if (stream.IsPlaylist)
                         {
                             var (nextStream, isPlaylistOnEndEvent) = GetPlaylistSource(streamInfo, streams, stream);
-                            streamInfo = InitStreamProcess(nextStream, stream, isPlaylistOnEndEvent);
+                            streamInfo = InitStreamProcess(await GetRemoteObject(nextStream), stream, isPlaylistOnEndEvent);
                         }
                         else
                         {
-                            streamInfo = InitStreamProcess(stream);
+                            streamInfo = InitStreamProcess(await GetRemoteObject(stream));
                         }
                     }
 
@@ -247,6 +248,27 @@ namespace shrimpcast.Data.Repositories
             catch (Exception ex)
             {
                 MediaServerLog($"Job process-scheduler-tasks failed: {ex.Message}:{ex.InnerException}");
+            }
+        }
+
+        private async Task<MediaServerStream> GetRemoteObject(MediaServerStream stream)
+        {
+            try
+            {
+                var (mediaInfo, errorMessage) = await _cachedRemoteMediaInfoRepository.GetByTMDBUrl(stream.IngressUri);
+                if (errorMessage != null || mediaInfo == null || mediaInfo.MediaUrl == null)
+                {
+                    if (errorMessage is not null && errorMessage.StartsWith("[Remote]:")) MediaServerLog(errorMessage);
+                    return stream;
+                }
+
+                var clonedStream = stream.Clone();
+                clonedStream.IngressUri = mediaInfo.MediaUrl;
+                return clonedStream;
+            }
+            catch (Exception)
+            {
+                return stream;
             }
         }
 
@@ -318,7 +340,7 @@ namespace shrimpcast.Data.Repositories
         }
 
         private string[] GetPlaylistItemsArray(MediaServerStream playlist) => playlist.IngressUri.Split(",")
-                                                 .Select(source => source.ToLower().Trim())
+                                                 .Select(source => source.Trim())
                                                  .ToArray();
 
         private void CalculateDownloadPercentage(StreamInfo streamInfo, string logContent)
