@@ -1,10 +1,16 @@
 import { Box, Button, CircularProgress, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
-import { Add as AddIcon } from "@mui/icons-material";
+import {
+  Add as AddIcon,
+  CheckCircleOutline as CheckCircleOutlineIcon,
+  HighlightOff as HighlightOffIcon,
+} from "@mui/icons-material";
 import PollManager from "../../managers/PollManager";
 import RenderPollOptions from "./RenderPollOptions";
 import ConfirmDialog from "../others/ConfirmDialog";
 import ChatActionsManager from "../../managers/ChatActionsManager";
+import SignalRManager from "../../managers/SignalRManager";
+import { alpha } from "@mui/material/styles";
 
 const PollSx = {
     marginLeft: 1,
@@ -24,10 +30,30 @@ const PollSx = {
     display: "flex",
     width: "100%",
     marginTop: 1,
+  },
+  ThresholdStatusSx = (theme, tone) => ({
+    mt: "5px",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 0.75,
+    px: 1.25,
+    py: 0.5,
+    borderRadius: "5px",
+    width: "100%",
+    border: `1px solid ${alpha(theme.palette[tone].main, 0.4)}`,
+    bgcolor: alpha(theme.palette[tone].main, 0.1),
+    color: theme.palette[tone].main,
+  }),
+  ThresholdStatusTextSx = {
+    lineHeight: 1.5,
+    fontWeight: 700,
+    color: "inherit",
   };
 
 const Poll = (props) => {
   const config = props.configuration,
+    { signalR } = props,
+    [autoModeThreshold, setAutoModeThreshold] = useState(null),
     [newPollOption, setNewPollOption] = useState(""),
     [showPromptDialog, setShowPromptDialog] = useState(false),
     openConfirmPrompt = () => setShowPromptDialog(true),
@@ -59,6 +85,16 @@ const Poll = (props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.poll.options]);
 
+  useEffect(() => {
+    if (config.isPollAutomaticMode) {
+      signalR.on(SignalRManager.events.autoPollThresholdStatus, (status) => setAutoModeThreshold(status));
+    } else {
+      setAutoModeThreshold(null);
+    }
+    return () => signalR.off(SignalRManager.events.autoPollThresholdStatus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.isPollAutomaticMode]);
+
   return (
     <Box sx={PollSx}>
       <Box sx={TitleBoxSx}>
@@ -81,6 +117,23 @@ const Poll = (props) => {
           </>
         )}
       </Box>
+
+      {config.isPollAutomaticMode && autoModeThreshold?.value ? (
+        <Box role="status" sx={(theme) => ThresholdStatusSx(theme, autoModeThreshold.passes ? "success" : "error")}>
+          {autoModeThreshold.passes ? (
+            <CheckCircleOutlineIcon sx={{ fontSize: 16 }} />
+          ) : (
+            <HighlightOffIcon sx={{ fontSize: 16 }} />
+          )}
+          <Typography variant="overline" sx={ThresholdStatusTextSx}>
+            Automatic threshold
+          </Typography>
+          <Typography variant="overline" sx={ThresholdStatusTextSx}>
+            {autoModeThreshold.value}
+          </Typography>
+        </Box>
+      ) : null}
+
       <RenderPollOptions selectedOption={selectedOption} setSelectedOption={setSelectedOption} {...props} />
       {(props.isAdmin || (config.acceptNewOptions && !selectedOption)) && (
         <TextField

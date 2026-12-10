@@ -98,14 +98,20 @@
 
         public required DateTime OpenAt { get; set; }
 
-        public string? TorrentClawApiKey { get; set; }
+        public required string TorrentClawApiKey { get; set; }
 
         public required string TorboxApiKey { get; set; }
-        
-        public bool IsPollAutomaticMode { get; set; }
 
-        public string? PollAutomaticModeStream { get; set; }
+        public required string PollAutomaticModeStream { get; set; }
 
         public required string AutomaticModeMediaLanguage { get; set; }
+
+        public int MinAutomaticModeVoteThreshold { get; set; }
+
+        public int MinSizeForAutomaticMovieMB { get; set; }
+
+        public int MinSizeForAutomaticEpisodeMB { get; set; }
+
+        public required string PlaceholderTitle { get; set; }
     }
 }

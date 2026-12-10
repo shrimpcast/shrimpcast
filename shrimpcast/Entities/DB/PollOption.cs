@@ -17,6 +17,8 @@ namespace shrimpcast.Entities.DB
 
         public DateTime CreatedAt { get; set; }
 
+        public bool IsAuto { get; set; }
+
         [JsonIgnore]
         public Poll? Poll { get; set; }
 

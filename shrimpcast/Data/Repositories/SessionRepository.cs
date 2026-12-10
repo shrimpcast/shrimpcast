@@ -228,7 +228,7 @@ namespace shrimpcast.Data.Repositories
             var secret = _configurationSingleton.Configuration.TurnstileSecretKey;
             if (string.IsNullOrEmpty(secret)) return true;
 
-            var client = new HttpClient();
+            using var client = new HttpClient();
             var request = new HttpRequestMessage(HttpMethod.Post, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
             var collection = new List<KeyValuePair<string, string>>
             {

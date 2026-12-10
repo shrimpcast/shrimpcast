@@ -15,39 +15,54 @@ namespace shrimpcast.Data.Repositories
     {
         private readonly APPContext _context = context;
         private readonly ConfigurationSingleton _configurationSingleton = configurationSingleton;
-        
+
         private async Task<CachedRemoteMediaInfo> Add(CachedRemoteMediaInfo mediaInfo)
         {
             await _context.CachedRemoteMediaInfo.AddAsync(mediaInfo);
             return await _context.SaveChangesAsync() > 0 ? mediaInfo : throw new Exception("Could not create CachedRemoteMediaInfo");
         }
 
-        public async Task<(CachedRemoteMediaInfo? mediaInfo, string? errorMessage)> GetByTMDBUrl(string TMDBUrl)
+        public async Task<int> ResetRecords() =>
+            await _context.CachedRemoteMediaInfo.ExecuteDeleteAsync();
+
+        public async Task<CachedRemoteMediaInfo> GetCachedByTitle(string Title) =>
+            await _context.CachedRemoteMediaInfo.AsNoTracking().FirstAsync(m => m.MediaUrl != null && m.MediaUrl.EndsWith(Title));
+
+        private async Task<CachedRemoteMediaInfo?> GetByMetadata(CachedRemoteMediaInfo mediaInfo) =>
+            await _context.CachedRemoteMediaInfo.FirstOrDefaultAsync(
+                  m => m.TMDBId == mediaInfo.TMDBId
+                    && m.SeasonNo == mediaInfo.SeasonNo
+                    && m.EpisodeNo == mediaInfo.EpisodeNo);
+
+        private async Task<CachedRemoteMediaInfo> UpdateMediaUrl(CachedRemoteMediaInfo mediaInfo, string mediaUrl)
+        {
+            var trackedObject = await GetByMetadata(mediaInfo) ?? throw new Exception($"Could not find metedata for {mediaUrl}");
+            trackedObject.MediaUrl = mediaUrl;
+            return await _context.SaveChangesAsync() > 0 ? mediaInfo : throw new Exception("Could not update CachedRemoteMediaInfo mediaUrl");
+        }
+
+        public async Task<(string? remoteMediaUrl, string? errorMessage)> GetByTMDBUrl(string TMDBUrl)
         {
             var (mediaInfo, errorMessage) = TMDBLink.Parse(TMDBUrl);
             if (errorMessage != null || mediaInfo == null) return (null, errorMessage);
 
-            if (await _context.CachedRemoteMediaInfo.FirstOrDefaultAsync(
-                  m => m.TMDBId == mediaInfo.TMDBId
-                    && m.SeasonNo == mediaInfo.SeasonNo
-                    && m.EpisodeNo == mediaInfo.EpisodeNo) is var cachedMedia && cachedMedia != null)
+            if (await GetByMetadata(mediaInfo) is var cachedMedia && cachedMedia != null)
             {
-                return (cachedMedia, null);
+                return (cachedMedia.MediaUrl, null);
             }
-            
+
             var remoteMedia = await FindRemoteMediaUrl(mediaInfo);
             if (remoteMedia.errorMessage != null) return (null, remoteMedia.errorMessage);
 
-            mediaInfo.MediaUrl = remoteMedia.remoteMediaUrl;
-            return (await Add(mediaInfo), null);
+            return (remoteMedia.remoteMediaUrl, null);
         }
 
         private async Task<(string? remoteMediaUrl, string? errorMessage)> FindRemoteMediaUrl(CachedRemoteMediaInfo mediaInfo)
         {
-            ((string Hash, string Title)? remoteMedia, string? errorMessage) suitableTorrent = await FindSuitableTorrent(mediaInfo);
-            if (suitableTorrent.errorMessage != null || suitableTorrent.remoteMedia == null) return (null, suitableTorrent.errorMessage);
+            ((string Hash, string Title)? remoteMedia, string? errorMessage) = await FindSuitableTorrent(mediaInfo);
+            if (errorMessage != null || remoteMedia == null) return (null, errorMessage);
 
-            var torrentHash = suitableTorrent.remoteMedia.Value.Hash;
+            var torrentHash = remoteMedia.Value.Hash;
             var config = _configurationSingleton.Configuration;
             using var client = new TorBoxClient(config.TorboxApiKey);
             var createTorrentResponse = (await client.Api<ITorrentsApi>().CreateTorrentAsync(
@@ -69,17 +84,27 @@ namespace shrimpcast.Data.Repositories
                 || getFileInfoResponse.Data == null
                 || getFileInfoResponse.Data.Files == null
                 || getFileInfoResponse.Data.Files.Count == 0)
-            { 
+            {
                 return (null, $"[Remote]: TorBox GetTorrentInfoAsync request for {torrentHash} failed.");
             }
 
-            var suitableFile = getFileInfoResponse.Data.Files.FirstOrDefault(file =>
-            file.Name != null && (file.Name.EndsWith(".mkv")
+            var minFileSize = (mediaInfo.IsShowEpisode ? config.MinSizeForAutomaticEpisodeMB : config.MinSizeForAutomaticMovieMB) * 1000 * 1000;
+            var suitableFile = getFileInfoResponse.Data.Files.FirstOrDefault(file => file.Name != null &&
+                                  (file.Name.EndsWith(".mkv")
                                 || file.Name.EndsWith(".mp4")
-                                || file.Name.EndsWith(".avi"))) ?? throw new InvalidOperationException("Could not find suitable file");
+                                || file.Name.EndsWith(".avi"))
+                                && file.Size > minFileSize);
+
+            if (suitableFile == null)
+            {
+                return (null, $"[Remote]: could not find suitable [MP4, MKV, AVI] file for {torrentHash}");
+            }
 
             var requestDownloadLink =
-                $"https://api.torbox.app/v1/api/torrents/requestdl?token={config.TorboxApiKey}&torrent_id={torrentId}&file_id={suitableFile.Id}&redirect=true&filename={suitableTorrent.remoteMedia.Value.Title}";
+                $"https://api.torbox.app/v1/api/torrents/requestdl?token={config.TorboxApiKey}&torrent_id={torrentId}&file_id={suitableFile.Id}&redirect=true&filename={remoteMedia.Value.Title}";
+
+            await UpdateMediaUrl(mediaInfo, requestDownloadLink);
+
             return (requestDownloadLink, null);
         }
 
@@ -98,6 +123,8 @@ namespace shrimpcast.Data.Repositories
             response.EnsureSuccessStatusCode();
             var responseContent = await response.Content.ReadAsStringAsync();
             var mediaObject = JsonConvert.DeserializeObject<TorrentClawResponse>(responseContent);
+
+            await Add(mediaInfo);
 
             if (mediaObject == null || mediaObject.Results.Length == 0)
             {
@@ -120,7 +147,7 @@ namespace shrimpcast.Data.Repositories
                 return (null, $"[Remote]: could not find any suitable torrents for {torrentClawUrl}");
             }
 
-            var title = HttpUtility.UrlEncode($"{targetResult.Title} ({targetResult.Year})");
+            var title = HttpUtility.UrlEncode($"{targetResult.Title}{(mediaInfo.SeasonNo != null ? $" [S{mediaInfo.SeasonNo}E{mediaInfo.EpisodeNo}]" : "")} ({targetResult.Year})");
             return ((suitableTorrents[0].InfoHash, title), null);
         }
     }
@@ -142,7 +169,7 @@ namespace shrimpcast.Data.Repositories
     public class TorrentClawResultTorrent
     {
         public required string InfoHash { get; set; }
-        
+
         public required string[] Languages { get; set; }
 
         public required TorrentClawResultTorrentAudioTrack[] AudioTracks { get; set; }

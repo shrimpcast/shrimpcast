@@ -17,8 +17,12 @@ namespace shrimpcast.Entities
         public const string PLAY_MUSIC_MAIN_MUTED = $"{PLAY_COMMAND}music";
 
         public const string TRY_IP_SERVICE_COMMAND = $"!tryipservice";
+        
+        public const string RESET_COMMAND = $"!resetallsaved";
 
-        public const string RESET_VPN_RECORDS = $"!resetallsavedvpnrecords";
+        public const string RESET_VPN_RECORDS = $"{RESET_COMMAND}vpnrecords";
+
+        public const string RESET_CACHED_MEDIA = $"{RESET_COMMAND}cachedmedia";
 
         public const string REDIRECT_SOURCE = $"!redirectsource";
 
@@ -97,6 +101,7 @@ namespace shrimpcast.Entities
             TRY_IP_SERVICE_COMMAND,
             PING_COMMAND,
             RESET_VPN_RECORDS,
+            RESET_CACHED_MEDIA,
             REDIRECT_SOURCE,
             DOCKER_RESTART,
             TRUNCATE_LOGS,

@@ -44,8 +44,9 @@ namespace shrimpcast.Hubs
         private readonly BingoSuggestions<SiteHub> _bingoSuggestions;
         private readonly Processes<SiteHub> _processes;
         private readonly RateLimits<SiteHub> _rateLimits;
+        private readonly ICachedRemoteMediaInfoRepository _cachedRemoteMediaInfoRepository;
 
-        public SiteHub(IConfigurationRepository configurationRepository, ISessionRepository sessionRepository, IMessageRepository messageRepository, IBanRepository banRepository, IPollRepository pollRepository, ITorExitNodeRepository torExitNodeRepository, IHubContext<SiteHub> hubContext, ConfigurationSingleton configurationSingleton, Connections<SiteHub> activeConnections, Pings<SiteHub> pings, IOBSCommandsRepository obsCommandsRepository, IAutoModFilterRepository autoModFilterRepository, INotificationRepository notificationRepository, IEmoteRepository emoteRepository, IBingoRepository bingoRepository, IVpnAddressRepository vpnAddressRepository, BingoSuggestions<SiteHub> bingoSuggestions, IBTCServerRepository btcServerRepository, ISourceRepository sourceRepository, IStripeRepository stripeRepository, IMediaServerStreamRepository mediaServerStreamRepository, Processes<SiteHub> proccesses, IFFMPEGRepository ffmpegRepository, IRTMPEndpointRepository rtmpEndpointRepository, RateLimits<SiteHub> rateLimits)
+        public SiteHub(IConfigurationRepository configurationRepository, ISessionRepository sessionRepository, IMessageRepository messageRepository, IBanRepository banRepository, IPollRepository pollRepository, ITorExitNodeRepository torExitNodeRepository, IHubContext<SiteHub> hubContext, ConfigurationSingleton configurationSingleton, Connections<SiteHub> activeConnections, Pings<SiteHub> pings, IOBSCommandsRepository obsCommandsRepository, IAutoModFilterRepository autoModFilterRepository, INotificationRepository notificationRepository, IEmoteRepository emoteRepository, IBingoRepository bingoRepository, IVpnAddressRepository vpnAddressRepository, BingoSuggestions<SiteHub> bingoSuggestions, IBTCServerRepository btcServerRepository, ISourceRepository sourceRepository, IStripeRepository stripeRepository, IMediaServerStreamRepository mediaServerStreamRepository, Processes<SiteHub> proccesses, IFFMPEGRepository ffmpegRepository, IRTMPEndpointRepository rtmpEndpointRepository, RateLimits<SiteHub> rateLimits, ICachedRemoteMediaInfoRepository cachedRemoteMediaInfoRepository)
         {
             _configurationRepository = configurationRepository;
             _sessionRepository = sessionRepository;
@@ -72,6 +73,7 @@ namespace shrimpcast.Hubs
             _ffmpegRepository = ffmpegRepository;
             _rtmpEndpointRepository = rtmpEndpointRepository;
             _rateLimits = rateLimits;
+            _cachedRemoteMediaInfoRepository = cachedRemoteMediaInfoRepository;
             EnsureInitialized();
         }
 
@@ -82,6 +84,7 @@ namespace shrimpcast.Hubs
             ScheduleBackgroundJobs();
 
             RecurringJob.AddOrUpdate("remove-stale-clients", () => RemoveStaleClients(Constants.FIREANDFORGET_TOKEN), Constants.SECONDS_TO_CRON(15));
+            RecurringJob.AddOrUpdate("auto-poll-threshold-status", () => AutoPollThresholdStatus(Constants.FIREANDFORGET_TOKEN), Constants.SECONDS_TO_CRON(5));
 
             _ffmpegRepository.MediaServerLog($"Initialized hub jobs");
         }
@@ -571,6 +574,26 @@ namespace shrimpcast.Hubs
                 return 0;
             }
 
+            if (Configuration.IsPollAutomaticMode)
+            {
+                const string unresolvedMessage = "Error: could not find a suitable torrent release for your suggestion.";
+                if (await _cachedRemoteMediaInfoRepository.GetByTMDBUrl(option) is var tmdbLink && tmdbLink.errorMessage != null)
+                {
+                    var isRemoteError = tmdbLink.errorMessage.StartsWith("[Remote]:");
+                    if (isRemoteError) _ffmpegRepository.MediaServerLog($"Poll: {tmdbLink.errorMessage}");
+                    await DispatchSystemMessage(isRemoteError ? unresolvedMessage : tmdbLink.errorMessage);
+                    return 0;
+                }
+
+                if (tmdbLink.remoteMediaUrl == null)
+                {
+                    await DispatchSystemMessage(unresolvedMessage);
+                    return 0;
+                }
+
+                option = $"{_mediaServerStreamRepository.GetFilenameFromUrlQueryParams(tmdbLink.remoteMediaUrl, null)}";
+            }
+
             PollOption pollOption;
 
             try
@@ -596,10 +619,7 @@ namespace shrimpcast.Hubs
         public async Task<bool> RemovePollOption([FromBody] int pollOptionId)
         {
             await ShouldGrantAccess();
-            var result = await _pollRepository.RemovePollOption(pollOptionId, pollOptionId == 0);
-            await Clients.All.SendAsync("OptionRemoved", pollOptionId);
-            await DispatchUpdatedVoteCount();
-            return result;
+            return await _pollRepository.RemoveAndNotify(pollOptionId);
         }
 
         public async Task<int> VoteOption([FromBody] int pollOptionId)
@@ -636,7 +656,7 @@ namespace shrimpcast.Hubs
                 result = await _pollRepository.AddVote(pollOptionId, Session.SessionId, Connection.RemoteAdress);
             }
 
-            await DispatchUpdatedVoteCount();
+            await _pollRepository.DispatchUpdatedVoteCount();
             return result ? existingPollOptionId == pollOptionId ? -1 : pollOptionId : 0;
         }
 
@@ -652,8 +672,7 @@ namespace shrimpcast.Hubs
             }
 
             var votes = await _pollRepository.GetOptionVotes(pollOptionId);
-            var activeConnectionsCount = votes.Where(v => ActiveConnections.Any(ac => ac.Value.Session.SessionId == v.SessionId
-                                                                                   || ac.Value.RemoteAdress == v.RemoteAddress));
+            var activeConnectionsCount = votes.Where(v => ActiveConnections.Any(ac => ac.Value.Session.SessionId == v.SessionId));
             return new
             {
                 activeUsers = activeConnectionsCount.Count(),
@@ -1139,13 +1158,6 @@ namespace shrimpcast.Hubs
             return null;
         }
 
-        private async Task DispatchUpdatedVoteCount()
-        {
-            var poll = await _pollRepository.GetExistingOrNew(false);
-            var votes = poll.Options.Select(option => new { pollOptionId = option.PollOptionId, count = option.VoteCount });
-            await Clients.All.SendAsync("VoteUpdate", votes);
-        }
-
         private async Task<string?> CanUsePoll(string? Post = null, bool SkipActionAllowedVerification = false)
         {
             var Connection = GetCurrentConnection();
@@ -1308,6 +1320,9 @@ namespace shrimpcast.Hubs
                         return true;
                     case Constants.RESET_VPN_RECORDS:
                         await ResetVPNRecords();
+                        return true;
+                    case Constants.RESET_CACHED_MEDIA:
+                        await ResetCachedMedia();
                         return true;
                     case string _message when _message.StartsWith(Constants.REDIRECT_SOURCE):
                         await RedirectFromSource(message);
@@ -1539,6 +1554,20 @@ namespace shrimpcast.Hubs
             }
         }
 
+        private async Task ResetCachedMedia()
+        {
+            await DispatchSystemMessage($"Executing {Constants.RESET_CACHED_MEDIA} command...");
+            try
+            {
+                var result = await _cachedRemoteMediaInfoRepository.ResetRecords();
+                await DispatchSystemMessage($"Removed {result} records");
+            }
+            catch (Exception ex)
+            {
+                await DispatchSystemMessage(ex.Message);
+            }
+        }
+
         private async Task RedirectFromSource(string Message)
         {
             await DispatchSystemMessage($"Executing {Constants.REDIRECT_SOURCE} command...");
@@ -1704,6 +1733,26 @@ namespace shrimpcast.Hubs
             catch (Exception ex)
             {
                 _ffmpegRepository.MediaServerLog($"Job remove-stale-clients failed: {ex.Message}");
+            }
+        }
+
+        [DisableConcurrentExecution(timeoutInSeconds: 3)]
+        public async Task AutoPollThresholdStatus(string VerificationToken)
+        {
+            if (VerificationToken != Constants.FIREANDFORGET_TOKEN || !Configuration.IsPollAutomaticMode) return;
+
+            try
+            {
+                var leadingOption = await _pollRepository.GetAutoPollTopOption();
+                await _hubContext.Clients.All.SendAsync("AutoPollThresholdStatus", new
+                {
+                    value = leadingOption.Detail.FormattedCount,
+                    passes = leadingOption.MeetsThreshold,
+                });
+            }
+            catch (Exception ex)
+            {
+                _ffmpegRepository.MediaServerLog($"Job auto-poll-threshold-status failed: {ex.Message}");
             }
         }
 

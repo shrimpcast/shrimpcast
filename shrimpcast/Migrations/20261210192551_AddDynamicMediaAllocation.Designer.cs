@@ -12,7 +12,7 @@ using shrimpcast.Data.Context;
 namespace shrimpcast.Migrations
 {
     [DbContext(typeof(APPContext))]
-    [Migration("20261209221555_AddDynamicMediaAllocation")]
+    [Migration("20261210192551_AddDynamicMediaAllocation")]
     partial class AddDynamicMediaAllocation
     {
         /// <inheritdoc />
@@ -111,7 +111,7 @@ namespace shrimpcast.Migrations
                     b.Property<int?>("EpisodeNo")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("IsShowType")
+                    b.Property<bool>("IsShowEpisode")
                         .HasColumnType("boolean");
 
                     b.Property<string>("MediaUrl")
@@ -123,7 +123,14 @@ namespace shrimpcast.Migrations
                     b.Property<int>("TMDBId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TMDBUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("CachedRemoteMediaInfoId");
+
+                    b.HasIndex("MediaUrl")
+                        .IsUnique();
 
                     b.ToTable("CachedRemoteMediaInfo", (string)null);
                 });
@@ -275,7 +282,16 @@ namespace shrimpcast.Migrations
                     b.Property<int>("MinABTimeInMs")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MinAutomaticModeVoteThreshold")
+                        .HasColumnType("integer");
+
                     b.Property<int>("MinSentToParticipate")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinSizeForAutomaticEpisodeMB")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinSizeForAutomaticMovieMB")
                         .HasColumnType("integer");
 
                     b.Property<int>("MuteLenghtInMinutes")
@@ -321,7 +337,12 @@ namespace shrimpcast.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PlaceholderTitle")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("PollAutomaticModeStream")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("PollTitle")
@@ -389,6 +410,7 @@ namespace shrimpcast.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("TorrentClawApiKey")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<bool>("TurnstileManagedMode")
@@ -681,6 +703,9 @@ namespace shrimpcast.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsAuto")
                         .HasColumnType("boolean");
 
                     b.Property<int>("PollId")
