@@ -11,7 +11,7 @@ namespace shrimpcast.Helpers
             {
                 return DoParse(TMDBUrl);
             }
-            catch(Exception)
+            catch (Exception)
             {
                 return (null, $"Error: unknown error occurred [{TMDBUrl}]");
             }
@@ -28,7 +28,7 @@ namespace shrimpcast.Helpers
             var match = TMDBRegex().Match(TMDBUrl);
             if (!match.Success)
             {
-                return (null, $"Error: [{TMDBUrl}] is not a valid themoviedb.org url.");
+                return (null, $"Error: [{TMDBUrl}] is not a valid themoviedb.org media release url");
             }
 
             var isShow = match.Groups["type"].Value.Equals("tv", StringComparison.OrdinalIgnoreCase);
@@ -38,21 +38,22 @@ namespace shrimpcast.Helpers
             // Movies don't have seasons or episodes
             if (!isShow && (validSeason || validEpisode))
             {
-                return (null, $"[Remote]: Error: A movie can't have seasons or episodes.");
+                return (null, $"[Parse]: error: A movie can't have seasons or episodes.");
             }
 
             // Shows must have episode and season specified
             if (isShow && (!validSeason || !validEpisode))
             {
-                return (null, $"[Remote]: Error: A show must specify season and episode.");
+                return (null, $"[Parse]: error: A show must specify season and episode.");
             }
 
             return (new CachedRemoteMediaInfo
             {
                 TMDBId = int.Parse(match.Groups["id"].Value),
-                IsShowType = isShow,
+                IsShowEpisode = isShow,
                 SeasonNo = validSeason ? season : null,
                 EpisodeNo = validEpisode ? episode : null,
+                TMDBUrl = TMDBUrl,
             }, null);
         }
 

@@ -4,6 +4,8 @@ namespace shrimpcast.Data.Repositories.Interfaces
 {
     public interface ICachedRemoteMediaInfoRepository
     {
-        Task<(CachedRemoteMediaInfo? mediaInfo, string? errorMessage)> GetByTMDBUrl(string TMDBUrl);
+        Task<(string? remoteMediaUrl, string? errorMessage)> GetByTMDBUrl(string TMDBUrl);
+        Task<CachedRemoteMediaInfo> GetCachedByTitle(string Title);
+        Task<int> ResetRecords();
     }
 }

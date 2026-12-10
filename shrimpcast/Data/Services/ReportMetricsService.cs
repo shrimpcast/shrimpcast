@@ -65,7 +65,7 @@ namespace shrimpcast.Data.Services
                     Metrics = await systemStats.GetStats(totalViewerCount),
                 };
 
-                var handler = Constants.IsDevelopment() ? new HttpClientHandler
+                using var handler = Constants.IsDevelopment() ? new HttpClientHandler
                 {
                     ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
                 } : new HttpClientHandler();
