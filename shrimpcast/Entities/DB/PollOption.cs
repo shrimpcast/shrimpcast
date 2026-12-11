@@ -7,8 +7,6 @@ namespace shrimpcast.Entities.DB
     {
         public int PollOptionId { get; set; }
 
-        public int PollId { get; set; }
-
         public int SessionId { get; set; }
 
         public required string Value { get; set; }
@@ -18,9 +16,6 @@ namespace shrimpcast.Entities.DB
         public DateTime CreatedAt { get; set; }
 
         public bool IsAuto { get; set; }
-
-        [JsonIgnore]
-        public Poll? Poll { get; set; }
 
         [JsonIgnore]
         public Session? Session { get; set; }

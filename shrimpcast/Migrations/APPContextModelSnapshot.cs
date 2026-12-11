@@ -672,22 +672,6 @@ namespace shrimpcast.Migrations
                     b.ToTable("Notification", (string)null);
                 });
 
-            modelBuilder.Entity("shrimpcast.Entities.DB.Poll", b =>
-                {
-                    b.Property<int>("PollId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PollId"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("PollId");
-
-                    b.ToTable("Poll", (string)null);
-                });
-
             modelBuilder.Entity("shrimpcast.Entities.DB.PollOption", b =>
                 {
                     b.Property<int>("PollOptionId")
@@ -705,9 +689,6 @@ namespace shrimpcast.Migrations
                     b.Property<bool>("IsAuto")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("PollId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("SessionId")
                         .HasColumnType("integer");
 
@@ -716,8 +697,6 @@ namespace shrimpcast.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("PollOptionId");
-
-                    b.HasIndex("PollId");
 
                     b.HasIndex("SessionId");
 
@@ -1025,19 +1004,11 @@ namespace shrimpcast.Migrations
 
             modelBuilder.Entity("shrimpcast.Entities.DB.PollOption", b =>
                 {
-                    b.HasOne("shrimpcast.Entities.DB.Poll", "Poll")
-                        .WithMany("Options")
-                        .HasForeignKey("PollId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("shrimpcast.Entities.DB.Session", "Session")
                         .WithMany()
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Poll");
 
                     b.Navigation("Session");
                 });
@@ -1098,11 +1069,6 @@ namespace shrimpcast.Migrations
             modelBuilder.Entity("shrimpcast.Entities.DB.Configuration", b =>
                 {
                     b.Navigation("Sources");
-                });
-
-            modelBuilder.Entity("shrimpcast.Entities.DB.Poll", b =>
-                {
-                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("shrimpcast.Entities.DB.PollOption", b =>

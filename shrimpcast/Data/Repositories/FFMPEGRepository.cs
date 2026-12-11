@@ -95,6 +95,7 @@ namespace shrimpcast.Data.Repositories
             {
                 processInfo.Playlist_CurrentlyPlaying = null;
                 processInfo.Playlist_IsPlaylistOnEndEvent = false;
+                processInfo.Stream_IngressUri = null;
             }
 
             try
@@ -289,7 +290,6 @@ namespace shrimpcast.Data.Repositories
 
                 var clonedStream = stream.Clone();
                 clonedStream.IngressUri = remoteMediaUrl;
-                //if (stream.IngressUri == stream.Name) clonedStream.Name = remoteMediaUrl;
                 return clonedStream;
             }
             catch (Exception ex)
@@ -612,7 +612,7 @@ namespace shrimpcast.Data.Repositories
                     var currentTimeHeightOffset = 10;
                     if (filename != string.Empty)
                     {
-                        drawText += $@"drawtext=text='{EscapeForFfmpegDrawtext(filename)}':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.5:boxborderw=6:x=17:y=10,";
+                        drawText += $@"drawtext=text='{EscapeFFMPEGDrawtext(filename)}':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.5:boxborderw=6:x=17:y=10,";
                         currentTimeHeightOffset += 35;
                     }
 
@@ -680,18 +680,17 @@ namespace shrimpcast.Data.Repositories
                 Playlist_IsPlaylistOnEndEvent = isPlaylistOnEndEvent,
                 Stream_IsDownloading = stream.DownloadBeforePlay ? Constants.DOWNLOADING_STATUS_FORMAT() : null,
                 Stream_ShowStats = hasStats,
+                Stream_IngressUri = stream.IngressUri,
             };
         }
 
-        private static string EscapeForFfmpegDrawtext(string input) =>
+        private static string EscapeFFMPEGDrawtext(string input) =>
             HttpUtility.UrlDecode(input.ToUpper())
-            .Replace(":", @"\:")    // Escape option separators
-            .Replace("'", @"\'")    // Escape single quotes
-            .Replace(",", @"\,")    // Escape filter chain separators
-            .Replace(";", @"\;")    // Escape filtergraph separators
-            .Replace("%", @"\%")    // Escape text expansion macros (e.g., %{pts})
-            .Replace("\r\n", "\n")  // Normalize newlines
-            .Replace("\n", @"\n");  // Convert newlines to literal \n for drawtext
+            .Replace(":", @"\:")  // Escape option separators
+            .Replace("'", @"\'")  // Escape single quotes
+            .Replace(",", @"\,")  // Escape filter chain separators
+            .Replace(";", @"\;")  // Escape filtergraph separators
+            .Replace("%", @"\%"); // Escape text expansion macros (e.g., %{pts})
         #endregion
     }
 }

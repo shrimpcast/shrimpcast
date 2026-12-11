@@ -115,7 +115,7 @@ namespace shrimpcast.Controllers
             }
 
             var emotes = await _emoteRepository.GetAll();
-            var poll = await _pollRepository.GetExistingOrNew(false);
+            var pollOptions = await _pollRepository.GetOptions();
             var canAddVote = await _pollRepository.CanAddVote(remoteAddress, ensureCreated.SessionId);
             var colours = await _nameColourRepository.GetAll();
             var commands = isAdmin ? Constants.ALL_COMMANDS
@@ -128,7 +128,7 @@ namespace shrimpcast.Controllers
                 version = Constants.BACKEND_VERSION,
                 sessionToken = account.ReturnSessionToken,
                 emotes,
-                poll,
+                pollOptions,
                 canAddVote?.PollOptionId,
                 colours,
                 isAdmin,

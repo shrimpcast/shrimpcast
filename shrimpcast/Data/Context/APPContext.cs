@@ -11,7 +11,6 @@ namespace shrimpcast.Data.Context
         public DbSet<Configuration> Configurations { get; set; }
         public DbSet<Message> Messages { get; set; }
         public DbSet<Ban> Bans { get; set; }
-        public DbSet<Poll> Polls { get; set; }
         public DbSet<PollOption> PollOptions { get; set; }
         public DbSet<PollVote> PollVotes { get; set; }
         public DbSet<NameColour> NameColours { get; set; }
@@ -42,7 +41,6 @@ namespace shrimpcast.Data.Context
             modelBuild.Entity<Configuration>().ToTable("Configuration");
             modelBuild.Entity<Message>().ToTable("Message");
             modelBuild.Entity<Ban>().ToTable("Bans");
-            modelBuild.Entity<Poll>().ToTable("Poll");
             modelBuild.Entity<PollOption>().ToTable("PollOption");
             modelBuild.Entity<PollVote>().ToTable("PollVote");
             modelBuild.Entity<NameColour>().ToTable("NameColour");

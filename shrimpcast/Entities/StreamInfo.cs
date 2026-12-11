@@ -38,6 +38,8 @@ namespace shrimpcast.Entities
         public string? Stream_IsDownloading { get; set; }
 
         public required bool Stream_ShowStats { get; set; }
+
+        public string? Stream_IngressUri { get; set; }
     }
 }
 
