@@ -686,11 +686,9 @@ namespace shrimpcast.Data.Repositories
 
         private static string EscapeFFMPEGDrawtext(string input) =>
             HttpUtility.UrlDecode(input.ToUpper())
-            .Replace(":", @"\:")  // Escape option separators
-            .Replace("'", @"\'")  // Escape single quotes
-            .Replace(",", @"\,")  // Escape filter chain separators
-            .Replace(";", @"\;")  // Escape filtergraph separators
-            .Replace("%", @"\%"); // Escape text expansion macros (e.g., %{pts})
+            .Replace(":", " -")
+            .Replace("'", "")
+            .Replace("%", "");
         #endregion
     }
 }
