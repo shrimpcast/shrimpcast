@@ -63,7 +63,7 @@ namespace shrimpcast.Data.Repositories
             };
 
             var exists = await _context.PollOptions.AsNoTracking().FirstOrDefaultAsync(po => po.IsActive && po.Value == Option);
-            if (exists != null) throw new InvalidDataException("Option already exists");
+            if (exists != null) throw new InvalidDataException();
 
             await _context.AddAsync(PollOption);
             await _context.SaveChangesAsync();
