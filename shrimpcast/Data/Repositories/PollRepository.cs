@@ -136,7 +136,10 @@ namespace shrimpcast.Data.Repositories
 
         public async Task<(bool MeetsThreshold, ((int PollOptionId, string OptionValue) PollOption, string FormattedCount) Detail)> GetAutoPollTopOption()
         {
-            var boundPollStream = _configurationSingleton.Configuration.PollAutomaticModeStream;
+            var config = _configurationSingleton.Configuration;
+            var boundPollStream = config.PollAutomaticModeStream;
+            var minRequiredVotes = config.MinAutomaticModeVoteThreshold;
+
             var pollOptions = (await GetOptions()).Where(po => po.IsAuto);
             Dictionary<int, int> voteCountByOptionId = [];
 
@@ -145,9 +148,11 @@ namespace shrimpcast.Data.Repositories
                 var voteDetail = await GetOptionVotes(option.PollOptionId);
                 foreach (var vote in voteDetail)
                 {
-                    if (_activeConnections.All.Any(ac => (ac.Value.Session.SessionId == vote.SessionId
-                                                          || ac.Value.RemoteAdress == vote.RemoteAddress)
-                                                         && ac.Value.QueryParams == boundPollStream))
+                    if (_activeConnections.All.Any
+                        (ac => (ac.Value.Session.SessionId == vote.SessionId
+                                || ac.Value.RemoteAdress == vote.RemoteAddress)
+                               && ac.Value.QueryParams == boundPollStream)
+                       )
                     {
                         if (!voteCountByOptionId.TryGetValue(option.PollOptionId, out _))
                         {
@@ -163,17 +168,14 @@ namespace shrimpcast.Data.Repositories
 
             var recentChatInteractions = await _messageRepository.GetRecentInteractionCount();
             var amountUsersWatching = _activeConnections.All.Where(ac => ac.Value.QueryParams == boundPollStream
-                                                                         && recentChatInteractions.Contains(ac.Value.Session.SessionId))
+                                                                         && recentChatInteractions
+                                                                         .Contains(ac.Value.Session.SessionId))
                                                             .DistinctBy(ac => ac.Value.RemoteAdress)
                                                             .Count();
 
             var leadingOption = voteCountByOptionId.Count > 0 ? voteCountByOptionId.MaxBy(kvp => kvp.Value) : new();
             var requiredVotes = Math.Ceiling((float)(75 * amountUsersWatching) / 100);
-
-            if (requiredVotes < _configurationSingleton.Configuration.MinAutomaticModeVoteThreshold)
-            {
-                requiredVotes = _configurationSingleton.Configuration.MinAutomaticModeVoteThreshold;
-            }
+            if (requiredVotes < minRequiredVotes) requiredVotes = minRequiredVotes;
 
             return (leadingOption.Value >= requiredVotes, (
                     (leadingOption.Key, pollOptions.FirstOrDefault(o => o.PollOptionId == leadingOption.Key)?.Value ?? ""),
