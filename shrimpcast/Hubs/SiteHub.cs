@@ -672,7 +672,8 @@ namespace shrimpcast.Hubs
             }
 
             var votes = await _pollRepository.GetOptionVotes(pollOptionId);
-            var activeConnectionsCount = votes.Where(v => ActiveConnections.Any(ac => ac.Value.Session.SessionId == v.SessionId));
+            var activeConnectionsCount = votes.Where(v => ActiveConnections.Any(ac => ac.Value.Session.SessionId == v.SessionId
+                                                                                   || ac.Value.RemoteAdress == v.RemoteAddress));
             return new
             {
                 activeUsers = activeConnectionsCount.Count(),
@@ -1393,7 +1394,7 @@ namespace shrimpcast.Hubs
                                                                               null,
                                                                               true) == Constants.VIP_MOVIE)
             {
-                await RaiseExceptionWithMessage($"This movie can't be skipped.");
+                await RaiseExceptionWithMessage($"This media item can't be skipped.");
             }
 
             if (isValidationStage && isMasterSkip && !connection.Session.IsAdmin && VoteSkipMaxTimeMinutes == 0)
@@ -1414,7 +1415,7 @@ namespace shrimpcast.Hubs
 
             if (isValidationStage) return;
 
-            var currentlyPlaying = _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Playlist_CurrentlyPlaying, null);
+            var currentlyPlaying = _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Stream_IngressUri, null);
             var playlistItem = currentlyPlaying != string.Empty ? $"[{currentlyPlaying}]" : $"the current item in {userWatching}";
             var hasMasterSkipped = isMasterSkip && connection.MasterSkipConfirmed;
             var skipMessage = hasMasterSkipped ? $"{connection.Session.SessionNames.Last().Name} has master skipped {playlistItem}"

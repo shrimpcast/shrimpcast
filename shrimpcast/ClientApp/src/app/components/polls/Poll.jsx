@@ -83,7 +83,7 @@ const Poll = (props) => {
   useEffect(() => {
     setSelectedOption(props.pollOptionId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.poll.options]);
+  }, [props.pollOptions]);
 
   useEffect(() => {
     if (config.isPollAutomaticMode) {

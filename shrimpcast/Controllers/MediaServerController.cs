@@ -67,7 +67,7 @@ namespace shrimpcast.Controllers
                     cpuUsage = p.Value.ProcessorUsageComputed,
                     viewers = p.Value.Viewers.Count,
                     endPlaylist = p.Value.Playlist_IsPlaylistOnEndEvent ? p.Value.Stream.PlayOnEnd : null,
-                    playing = p.Value.Stream.IsPlaylist ? p.Value.Playlist_CurrentlyPlaying : null
+                    playing = p.Value.Stream.IsPlaylist ? (p.Value.Stream_IngressUri) : null
                 }
             });
         }
@@ -135,7 +135,7 @@ namespace shrimpcast.Controllers
             var isDownloading = streamInfo?.Stream_IsDownloading;
             var isStarting = !System.IO.File.Exists(streamInfo?.FullStreamPath);
             var title = _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(
-                streamInfo?.Playlist_CurrentlyPlaying, isDownloading);
+                streamInfo?.Stream_IngressUri, isDownloading);
 
             return Ok(new
             {

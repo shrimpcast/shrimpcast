@@ -17,7 +17,7 @@ namespace shrimpcast.Entities
         public const string PLAY_MUSIC_MAIN_MUTED = $"{PLAY_COMMAND}music";
 
         public const string TRY_IP_SERVICE_COMMAND = $"!tryipservice";
-        
+
         public const string RESET_COMMAND = $"!resetallsaved";
 
         public const string RESET_VPN_RECORDS = $"{RESET_COMMAND}vpnrecords";
