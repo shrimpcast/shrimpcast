@@ -1427,7 +1427,8 @@ namespace shrimpcast.Hubs
                 var recentChatInteractions = await _messageRepository.GetRecentInteractionCount();
 
                 var amountUsersWatching = ActiveConnections.Where(ac => ac.Value.QueryParams == userWatching
-                                                                        && recentChatInteractions.Contains(ac.Value.Session.SessionId))
+                                                                        && recentChatInteractions
+                                                                        .Contains(ac.Value.Session.SessionId))
                                                            .DistinctBy(ac => ac.Value.RemoteAdress)
                                                            .Count();
 
