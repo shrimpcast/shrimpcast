@@ -30,7 +30,7 @@ const RenderPollOptions = (props) => {
           newOption.useTransition = true;
           newOptions = newOptions.concat(newOption);
           return newOptions;
-        })
+        }),
       );
       signalR.on(SignalRManager.events.pollOptionRemoved, (pollOptionId) =>
         setOptions((existingOptions) => {
@@ -49,12 +49,12 @@ const RenderPollOptions = (props) => {
 
           newOptions = newOptions.concat({ isActive: false });
           return newOptions;
-        })
+        }),
       );
     },
     addVoteUpdateHandler = () =>
       signalR.on(SignalRManager.events.pollVoteUpdate, (votes) =>
-        setOptions((existingOptions) => calculatePercentages(existingOptions, true, votes))
+        setOptions((existingOptions) => calculatePercentages(existingOptions, true, votes)),
       );
 
   useEffect(() => {
@@ -69,8 +69,8 @@ const RenderPollOptions = (props) => {
   }, [props.selectedOption]);
 
   useEffect(() => {
-    setOptions(calculatePercentages(props.poll.options));
-  }, [props.poll.options]);
+    setOptions(calculatePercentages(props.pollOptions));
+  }, [props.pollOptions]);
 
   return (
     <Flipper flipKey={options.map((o) => o.pollOptionId).join("")}>
@@ -91,7 +91,7 @@ const RenderPollOptions = (props) => {
                 />
               </div>
             </Flipped>
-          )
+          ),
       )}
     </Flipper>
   );

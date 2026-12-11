@@ -8,15 +8,19 @@ using shrimpcast.Hubs;
 using shrimpcast.Hubs.Dictionaries;
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using System.Web;
 
 namespace shrimpcast.Data.Repositories
 {
-    public class FFMPEGRepository(IMediaServerStreamRepository mediaServerStreamRepository, Processes<SiteHub> processes, MediaServerLogs<SiteHub> mediaServerLogs, Connections<SiteHub> activeConnections) : IFFMPEGRepository
+    public class FFMPEGRepository(IMediaServerStreamRepository mediaServerStreamRepository, ICachedRemoteMediaInfoRepository cachedRemoteMediaInfoRepository, Processes<SiteHub> processes, MediaServerLogs<SiteHub> mediaServerLogs, Connections<SiteHub> activeConnections, ConfigurationSingleton configurationSingleton, IPollRepository pollRepository) : IFFMPEGRepository
     {
         private readonly IMediaServerStreamRepository _mediaServerStreamRepository = mediaServerStreamRepository;
+        private readonly ICachedRemoteMediaInfoRepository _cachedRemoteMediaInfoRepository = cachedRemoteMediaInfoRepository;
         private readonly Processes<SiteHub> _processes = processes;
         private readonly MediaServerLogs<SiteHub> _mediaServerLogs = mediaServerLogs;
         private readonly Connections<SiteHub> _activeConnections = activeConnections;
+        private readonly ConfigurationSingleton _configurationSingleton = configurationSingleton;
+        private readonly IPollRepository _pollRepository = pollRepository;
         private const string FFMPEGProcess = "ffmpeg";
         private const string WGETProcess = "wget";
         private const string FFProbeProcess = "ffprobe";
@@ -91,6 +95,7 @@ namespace shrimpcast.Data.Repositories
             {
                 processInfo.Playlist_CurrentlyPlaying = null;
                 processInfo.Playlist_IsPlaylistOnEndEvent = false;
+                processInfo.Stream_IngressUri = null;
             }
 
             try
@@ -157,7 +162,7 @@ namespace shrimpcast.Data.Repositories
 
         public void MediaServerLog(string logContent)
         {
-            if (_mediaServerLogs.Logs.Count >= 300) _mediaServerLogs.Logs.TryDequeue(out _);
+            if (_mediaServerLogs.Logs.Count >= 500) _mediaServerLogs.Logs.TryDequeue(out _);
             _mediaServerLogs.Logs.Enqueue((DateTime.UtcNow, logContent));
         }
         #endregion
@@ -201,11 +206,11 @@ namespace shrimpcast.Data.Repositories
                         if (stream.IsPlaylist)
                         {
                             var (nextStream, isPlaylistOnEndEvent) = GetPlaylistSource(streamInfo, streams, stream);
-                            streamInfo = InitStreamProcess(nextStream, stream, isPlaylistOnEndEvent);
+                            streamInfo = InitStreamProcess(await GetRemoteObject(nextStream, stream.Name), stream, isPlaylistOnEndEvent);
                         }
                         else
                         {
-                            streamInfo = InitStreamProcess(stream);
+                            streamInfo = InitStreamProcess(await GetRemoteObject(stream, stream.Name));
                         }
                     }
 
@@ -247,6 +252,50 @@ namespace shrimpcast.Data.Repositories
             catch (Exception ex)
             {
                 MediaServerLog($"Job process-scheduler-tasks failed: {ex.Message}:{ex.InnerException}");
+            }
+        }
+
+        private async Task<MediaServerStream> GetRemoteObject(MediaServerStream stream, string processName)
+        {
+            try
+            {
+                string ingressUri = stream.IngressUri;
+                if (_configurationSingleton.Configuration.IsPollAutomaticMode
+                    && processName == _configurationSingleton.Configuration.PollAutomaticModeStream)
+                {
+                    var (MeetsThreshold, Detail) = await _pollRepository.GetAutoPollTopOption();
+                    if (MeetsThreshold)
+                    {
+                        var topOptionIngressUri = await _cachedRemoteMediaInfoRepository.GetCachedByTitle(HttpUtility.UrlEncode(Detail.PollOption.OptionValue));
+                        MediaServerLog($"Found automatic poll leading option: {topOptionIngressUri.TMDBUrl}");
+                        ingressUri = topOptionIngressUri.TMDBUrl;
+                        try
+                        {
+                            await _pollRepository.RemoveAndNotify(Detail.PollOption.PollOptionId);
+                        }
+                        catch (Exception ex)
+                        {
+                            MediaServerLog($"[Warning]: could not reset poll: {ex.Message}");
+                        }
+                    }
+                }
+
+                var (remoteMediaUrl, errorMessage) = await _cachedRemoteMediaInfoRepository.GetByTMDBUrl(ingressUri);
+                if (errorMessage != null || remoteMediaUrl == null)
+                {
+                    if (errorMessage != null && (errorMessage.StartsWith("[Remote]:")
+                        || errorMessage.StartsWith("[Parse]:"))) MediaServerLog(errorMessage);
+                    return stream;
+                }
+
+                var clonedStream = stream.Clone();
+                clonedStream.IngressUri = remoteMediaUrl;
+                return clonedStream;
+            }
+            catch (Exception ex)
+            {
+                MediaServerLog($"Error while executing GetRemoteObject for {stream.Name}: {ex.Message}");
+                return stream;
             }
         }
 
@@ -318,7 +367,7 @@ namespace shrimpcast.Data.Repositories
         }
 
         private string[] GetPlaylistItemsArray(MediaServerStream playlist) => playlist.IngressUri.Split(",")
-                                                 .Select(source => source.ToLower().Trim())
+                                                 .Select(source => source.Trim())
                                                  .ToArray();
 
         private void CalculateDownloadPercentage(StreamInfo streamInfo, string logContent)
@@ -563,7 +612,7 @@ namespace shrimpcast.Data.Repositories
                     var currentTimeHeightOffset = 10;
                     if (filename != string.Empty)
                     {
-                        drawText += $@"drawtext=text='{filename.ToUpper()}':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.5:boxborderw=6:x=17:y=10,";
+                        drawText += $@"drawtext=text='{EscapeFFMPEGDrawtext(filename)}':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.5:boxborderw=6:x=17:y=10,";
                         currentTimeHeightOffset += 35;
                     }
 
@@ -631,8 +680,15 @@ namespace shrimpcast.Data.Repositories
                 Playlist_IsPlaylistOnEndEvent = isPlaylistOnEndEvent,
                 Stream_IsDownloading = stream.DownloadBeforePlay ? Constants.DOWNLOADING_STATUS_FORMAT() : null,
                 Stream_ShowStats = hasStats,
+                Stream_IngressUri = stream.IngressUri,
             };
         }
+
+        private static string EscapeFFMPEGDrawtext(string input) =>
+            HttpUtility.UrlDecode(input.ToUpper())
+            .Replace(":", " -")
+            .Replace("'", "")
+            .Replace("%", "");
         #endregion
     }
 }

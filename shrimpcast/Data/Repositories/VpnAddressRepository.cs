@@ -46,7 +46,7 @@ namespace shrimpcast.Data.Repositories
 
         public async Task<string> InvokeVerificationService(string RemoteAddress)
         {
-            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             var configuration = _configurationSingleton.Configuration;
             var baseURL = configuration.IPServiceApiURL!;
             if (baseURL.Contains("{IP}")) baseURL = baseURL.Replace("{IP}", RemoteAddress);
@@ -100,6 +100,5 @@ namespace shrimpcast.Data.Repositories
             // If the service is unavailable, return -1 and temporarily allow the IP.
             return -1;
         }
-
     }
 }
