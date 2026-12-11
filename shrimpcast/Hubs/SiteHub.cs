@@ -84,7 +84,7 @@ namespace shrimpcast.Hubs
             ScheduleBackgroundJobs();
 
             RecurringJob.AddOrUpdate("remove-stale-clients", () => RemoveStaleClients(Constants.FIREANDFORGET_TOKEN), Constants.SECONDS_TO_CRON(15));
-            RecurringJob.AddOrUpdate("auto-poll-threshold-status", () => AutoPollThresholdStatus(Constants.FIREANDFORGET_TOKEN), Constants.SECONDS_TO_CRON(5));
+            RecurringJob.AddOrUpdate("auto-poll-threshold-status", () => AutoPollThresholdStatus(Constants.FIREANDFORGET_TOKEN), Constants.SECONDS_TO_CRON(6));
 
             _ffmpegRepository.MediaServerLog($"Initialized hub jobs");
         }
