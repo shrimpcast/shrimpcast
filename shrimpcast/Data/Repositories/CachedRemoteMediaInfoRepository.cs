@@ -26,7 +26,7 @@ namespace shrimpcast.Data.Repositories
             await _context.CachedRemoteMediaInfo.ExecuteDeleteAsync();
 
         public async Task<CachedRemoteMediaInfo> GetCachedByTitle(string Title) =>
-            await _context.CachedRemoteMediaInfo.AsNoTracking().FirstAsync(m => m.MediaUrl != null && m.MediaUrl.EndsWith(Title));
+            await _context.CachedRemoteMediaInfo.AsNoTracking().FirstAsync(m => m.MediaUrl != null && m.MediaUrl.EndsWith($"filename={Title}"));
 
         private async Task<CachedRemoteMediaInfo?> GetByMetadata(CachedRemoteMediaInfo mediaInfo) =>
             await _context.CachedRemoteMediaInfo.FirstOrDefaultAsync(
@@ -36,7 +36,7 @@ namespace shrimpcast.Data.Repositories
 
         private async Task<CachedRemoteMediaInfo> UpdateMediaUrl(CachedRemoteMediaInfo mediaInfo, string mediaUrl)
         {
-            var trackedObject = await GetByMetadata(mediaInfo) ?? throw new Exception($"Could not find metedata for {mediaUrl}");
+            var trackedObject = await GetByMetadata(mediaInfo) ?? throw new Exception($"Could not find metadata for {mediaUrl}");
             trackedObject.MediaUrl = mediaUrl;
             return await _context.SaveChangesAsync() > 0 ? mediaInfo : throw new Exception("Could not update CachedRemoteMediaInfo mediaUrl");
         }
@@ -88,7 +88,7 @@ namespace shrimpcast.Data.Repositories
                 return (null, $"[Remote]: TorBox GetTorrentInfoAsync request for {torrentHash} failed.");
             }
 
-            var minFileSize = (mediaInfo.IsShowEpisode ? config.MinSizeForAutomaticEpisodeMB : config.MinSizeForAutomaticMovieMB) * 1000 * 1000;
+            long minFileSize = (mediaInfo.IsShowEpisode ? config.MinSizeForAutomaticEpisodeMB : config.MinSizeForAutomaticMovieMB) * 1000 * 1000;
             var suitableFile = getFileInfoResponse.Data.Files.FirstOrDefault(file => file.Name != null &&
                                   (file.Name.EndsWith(".mkv")
                                 || file.Name.EndsWith(".mp4")
