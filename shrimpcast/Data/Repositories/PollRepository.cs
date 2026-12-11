@@ -42,6 +42,7 @@ namespace shrimpcast.Data.Repositories
                         select new
                         {
                             pvotes.SessionId,
+                            // RemoteAddress must always be removed before being sent to the response
                             // Only used to determine if the user is connected or not
                             pvotes.RemoteAddress,
                             SessionName = (from sn in _context.SessionNames where sn.SessionId == pvotes.SessionId orderby sn.CreatedAt select sn.Name).Last(),
@@ -161,7 +162,8 @@ namespace shrimpcast.Data.Repositories
             }
 
             var recentChatInteractions = await _messageRepository.GetRecentInteractionCount();
-            var amountUsersWatching = _activeConnections.All.Where(ac => ac.Value.QueryParams == boundPollStream && recentChatInteractions.Contains(ac.Value.Session.SessionId))
+            var amountUsersWatching = _activeConnections.All.Where(ac => ac.Value.QueryParams == boundPollStream
+                                                                         && recentChatInteractions.Contains(ac.Value.Session.SessionId))
                                                             .DistinctBy(ac => ac.Value.RemoteAdress)
                                                             .Count();
 
@@ -188,7 +190,6 @@ namespace shrimpcast.Data.Repositories
 
         public async Task DispatchUpdatedVoteCount()
         {
-            var configuration = _configurationSingleton.Configuration;
             var pollOptions = await GetOptions();
             var votes = pollOptions.Select(option => new { pollOptionId = option.PollOptionId, count = option.VoteCount });
             await _hubContext.Clients.All.SendAsync("VoteUpdate", votes);

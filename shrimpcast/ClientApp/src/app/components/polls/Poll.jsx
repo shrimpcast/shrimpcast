@@ -126,10 +126,7 @@ const Poll = (props) => {
             <HighlightOffIcon sx={{ fontSize: 16 }} />
           )}
           <Typography variant="overline" sx={ThresholdStatusTextSx}>
-            Automatic threshold
-          </Typography>
-          <Typography variant="overline" sx={ThresholdStatusTextSx}>
-            {autoModeThreshold.value}
+            Automatic threshold {autoModeThreshold.value}
           </Typography>
         </Box>
       ) : null}
