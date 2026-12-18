@@ -97,6 +97,41 @@ namespace shrimpcast.Migrations
                     b.ToTable("BingoOption", (string)null);
                 });
 
+            modelBuilder.Entity("shrimpcast.Entities.DB.CachedRemoteMediaInfo", b =>
+                {
+                    b.Property<int>("CachedRemoteMediaInfoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("CachedRemoteMediaInfoId"));
+
+                    b.Property<int?>("EpisodeNo")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsShowEpisode")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MediaUrl")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SeasonNo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TMDBId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TMDBUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("CachedRemoteMediaInfoId");
+
+                    b.HasIndex("MediaUrl")
+                        .IsUnique();
+
+                    b.ToTable("CachedRemoteMediaInfo", (string)null);
+                });
+
             modelBuilder.Entity("shrimpcast.Entities.DB.Configuration", b =>
                 {
                     b.Property<int>("ConfigurationId")
@@ -116,6 +151,10 @@ namespace shrimpcast.Migrations
 
                     b.Property<int>("AutoMarkingUserCountThreshold")
                         .HasColumnType("integer");
+
+                    b.Property<string>("AutomaticModeMediaLanguage")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("BTCServerApiKey")
                         .HasColumnType("text");
@@ -206,6 +245,9 @@ namespace shrimpcast.Migrations
                     b.Property<string>("IPServiceApiURL")
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsPollAutomaticMode")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LbAuthToken")
                         .HasColumnType("text");
 
@@ -237,7 +279,16 @@ namespace shrimpcast.Migrations
                     b.Property<int>("MinABTimeInMs")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MinAutomaticModeVoteThreshold")
+                        .HasColumnType("integer");
+
                     b.Property<int>("MinSentToParticipate")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinSizeForAutomaticEpisodeMB")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinSizeForAutomaticMovieMB")
                         .HasColumnType("integer");
 
                     b.Property<int>("MuteLenghtInMinutes")
@@ -280,6 +331,14 @@ namespace shrimpcast.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("PaletteSecondary")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlaceholderTitle")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PollAutomaticModeStream")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -341,6 +400,14 @@ namespace shrimpcast.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("StripeWebhookSecret")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TorboxApiKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TorrentClawApiKey")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<bool>("TurnstileManagedMode")
@@ -605,22 +672,6 @@ namespace shrimpcast.Migrations
                     b.ToTable("Notification", (string)null);
                 });
 
-            modelBuilder.Entity("shrimpcast.Entities.DB.Poll", b =>
-                {
-                    b.Property<int>("PollId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PollId"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("PollId");
-
-                    b.ToTable("Poll", (string)null);
-                });
-
             modelBuilder.Entity("shrimpcast.Entities.DB.PollOption", b =>
                 {
                     b.Property<int>("PollOptionId")
@@ -635,8 +686,8 @@ namespace shrimpcast.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("PollId")
-                        .HasColumnType("integer");
+                    b.Property<bool>("IsAuto")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("SessionId")
                         .HasColumnType("integer");
@@ -646,8 +697,6 @@ namespace shrimpcast.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("PollOptionId");
-
-                    b.HasIndex("PollId");
 
                     b.HasIndex("SessionId");
 
@@ -955,19 +1004,11 @@ namespace shrimpcast.Migrations
 
             modelBuilder.Entity("shrimpcast.Entities.DB.PollOption", b =>
                 {
-                    b.HasOne("shrimpcast.Entities.DB.Poll", "Poll")
-                        .WithMany("Options")
-                        .HasForeignKey("PollId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("shrimpcast.Entities.DB.Session", "Session")
                         .WithMany()
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Poll");
 
                     b.Navigation("Session");
                 });
@@ -1028,11 +1069,6 @@ namespace shrimpcast.Migrations
             modelBuilder.Entity("shrimpcast.Entities.DB.Configuration", b =>
                 {
                     b.Navigation("Sources");
-                });
-
-            modelBuilder.Entity("shrimpcast.Entities.DB.Poll", b =>
-                {
-                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("shrimpcast.Entities.DB.PollOption", b =>

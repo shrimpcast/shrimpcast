@@ -28,6 +28,7 @@ class SignalRManager {
     sourceViewerCountChange: "SourceViewerCountChange",
     publishStatusChange: "PublishStatusChange",
     heartbeat: "Heartbeat",
+    autoPollThresholdStatus: "AutoPollThresholdStatus",
   };
 
   static async connect() {
