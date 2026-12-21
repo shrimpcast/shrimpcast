@@ -14,6 +14,7 @@ namespace shrimpcast.Data.Repositories.Interfaces
         Task<(bool MeetsThreshold, ((int PollOptionId, string OptionValue) PollOption, string FormattedCount) Detail)> GetAutoPollTopOption();
         Task<bool> RemoveAndNotify(int PollOptionId);
         Task DispatchUpdatedVoteCount();
+        Task NotifyThresholdMet(string MediaItemTitle);
     }
 }
 

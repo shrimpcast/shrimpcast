@@ -73,7 +73,7 @@ namespace shrimpcast.Data.Repositories
                 streamInfo.Process.BeginOutputReadLine();
                 streamInfo.Process.BeginErrorReadLine();
 
-                MediaServerLog($"Started process {streamName}{(playlist != null ? $". [PLAYLIST] Playing: {stream.Name}" : null)}");
+                MediaServerLog($"Started process {streamName}{(playlist != null ? $". [PLAYLIST] Playing: {stream.Name}{(streamInfo.Playlist_CurrentlyPlaying == streamInfo.Stream_IngressUri ? "" : $" ({streamInfo.Stream_IngressUri})")}" : null)}");
                 CleanExistingVotes(streamName);
                 return streamInfo;
             }
@@ -151,7 +151,10 @@ namespace shrimpcast.Data.Repositories
             MediaServerLog($"Process {streamName} exited");
             if (streamInfo != null)
             {
-                if (streamInfo.Stream.IsPlaylist && streamInfo.Playlist_CurrentlyPlaying != null) MediaServerLog($"Playlist item: {streamInfo.Playlist_CurrentlyPlaying}");
+                if (streamInfo.Stream.IsPlaylist && streamInfo.Playlist_CurrentlyPlaying != null)
+                {
+                    MediaServerLog($"Playlist item: {streamInfo.Playlist_CurrentlyPlaying}{(streamInfo.Playlist_CurrentlyPlaying == streamInfo.Stream_IngressUri ? "" : $" ({streamInfo.Stream_IngressUri}")}");
+                }
                 MediaServerLog($"Duration: {TimeSpan.FromSeconds((int)(DateTime.UtcNow - streamInfo.StartTime).TotalSeconds)}");
                 MediaServerLog($"Last 5 logs: [{string.Join(",", streamInfo.Logs.TakeLast(5).Select(l => (l.AddedAt, l.Content.Trim())))}]");
                 var exitCode = ProcessLauncher.GetExitCode(streamInfo.Process);
@@ -162,7 +165,7 @@ namespace shrimpcast.Data.Repositories
 
         public void MediaServerLog(string logContent)
         {
-            if (_mediaServerLogs.Logs.Count >= 500) _mediaServerLogs.Logs.TryDequeue(out _);
+            if (_mediaServerLogs.Logs.Count >= 1000) _mediaServerLogs.Logs.TryDequeue(out _);
             _mediaServerLogs.Logs.Enqueue((DateTime.UtcNow, logContent));
         }
         #endregion
@@ -259,9 +262,9 @@ namespace shrimpcast.Data.Repositories
         {
             try
             {
+                var config = _configurationSingleton.Configuration;
                 string ingressUri = stream.IngressUri;
-                if (_configurationSingleton.Configuration.IsPollAutomaticMode
-                    && processName == _configurationSingleton.Configuration.PollAutomaticModeStream)
+                if (config.IsPollAutomaticMode && processName == config.PollAutomaticModeStream)
                 {
                     var (MeetsThreshold, Detail) = await _pollRepository.GetAutoPollTopOption();
                     if (MeetsThreshold)
@@ -272,6 +275,7 @@ namespace shrimpcast.Data.Repositories
                         try
                         {
                             await _pollRepository.RemoveAndNotify(Detail.PollOption.PollOptionId);
+                            await _pollRepository.NotifyThresholdMet(Detail.PollOption.OptionValue);
                         }
                         catch (Exception ex)
                         {

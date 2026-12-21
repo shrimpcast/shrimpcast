@@ -196,6 +196,17 @@ namespace shrimpcast.Data.Repositories
             var votes = pollOptions.Select(option => new { pollOptionId = option.PollOptionId, count = option.VoteCount });
             await _hubContext.Clients.All.SendAsync("VoteUpdate", votes);
         }
+
+        public async Task NotifyThresholdMet(string MediaItemTitle) =>
+           await _hubContext.Clients.All.SendAsync("ChatMessage", new Message
+           {
+               Content = $"{MediaItemTitle} has reached the poll threshold",
+               CreatedAt = DateTime.UtcNow,
+               MessageType = "SystemMessage",
+               MessageId = new Random().Next(),
+               SessionId = 0,
+               UserColorDisplay = null,
+           });
     }
 }
 

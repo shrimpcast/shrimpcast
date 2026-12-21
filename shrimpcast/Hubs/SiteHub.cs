@@ -1745,11 +1745,11 @@ namespace shrimpcast.Hubs
 
             try
             {
-                var leadingOption = await _pollRepository.GetAutoPollTopOption();
+                var (MeetsThreshold, Detail) = await _pollRepository.GetAutoPollTopOption();
                 await _hubContext.Clients.All.SendAsync("AutoPollThresholdStatus", new
                 {
-                    value = leadingOption.Detail.FormattedCount,
-                    passes = leadingOption.MeetsThreshold,
+                    value = Detail.FormattedCount,
+                    passes = MeetsThreshold,
                 });
             }
             catch (Exception ex)
