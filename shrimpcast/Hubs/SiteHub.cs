@@ -1390,7 +1390,7 @@ namespace shrimpcast.Hubs
 
             if (isValidationStage
                 && !isMasterSkip
-                && _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Playlist_CurrentlyPlaying,
+                && _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Stream_IngressUri,
                                                                               null,
                                                                               true) == Constants.VIP_MOVIE)
             {

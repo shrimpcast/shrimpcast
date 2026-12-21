@@ -126,7 +126,7 @@ namespace shrimpcast.Data.Repositories
         {
             var config = _configurationSingleton.Configuration;
             var targetLang = config.AutomaticModeMediaLanguage.ToLower();
-            var torrentClawUrl = $"https://torrentclaw.com/api/v1/search?api_key={config.TorrentClawApiKey}&tmdbid={mediaInfo.TMDBId}&size_max_gb=10&verified=true&lang={targetLang}&quality_max=1080p&limit=1";
+            var torrentClawUrl = $"https://torrentclaw.com/api/v1/search?api_key={config.TorrentClawApiKey}&tmdbid={mediaInfo.TMDBId}&size_max_gb=10&verified=true&lang={targetLang}&quality_max=1080p&limit=1&type={(mediaInfo.IsShowEpisode ? "show" : "movie")}";
             if (mediaInfo.SeasonNo != null) torrentClawUrl += $"&season={mediaInfo.SeasonNo}&episode={mediaInfo.EpisodeNo}";
 
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
