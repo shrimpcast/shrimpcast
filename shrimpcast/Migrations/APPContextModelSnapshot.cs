@@ -579,6 +579,9 @@ namespace shrimpcast.Migrations
 
                     b.HasKey("MediaServerStreamId");
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("MediaServerStreams", (string)null);
                 });
 

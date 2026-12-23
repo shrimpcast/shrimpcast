@@ -45,31 +45,35 @@ namespace shrimpcast.Controllers
         public async Task<object> GetStreamStats(string sessionToken)
         {
             await _sessionRepository.VerifyAdmin(sessionToken);
-            return _processes.All.Select(p => new
+            return await Task.WhenAll(_processes.All.Select(async p =>
             {
-                name = p.Key,
-                rawJsonSettings = new
+                return new
                 {
-                    stream = p.Value.Stream,
-                    launchCommand = p.Value.LaunchCommand,
-                },
-                streamUrl = p.Value.Stream.RequiresGoldStatus
+                    name = p.Key,
+                    rawJsonSettings = new
+                    {
+                        stream = p.Value.Stream,
+                        launchCommand = p.Value.LaunchCommand,
+                    },
+                    streamUrl = p.Value.Stream.RequiresGoldStatus
                             ? p.Value.StreamPath.Replace("/streams/", $"/streams/{sessionToken}/")
                             : p.Value.StreamPath,
-                isRestricted = p.Value.Stream.RequiresGoldStatus,
-                processStatus = new
-                {
-                    runningStatus = !p.Value.Stream.IsEnabled ? "Stopping"
+                    isRestricted = p.Value.Stream.RequiresGoldStatus,
+                    processStatus = new
+                    {
+                        runningStatus = !p.Value.Stream.IsEnabled ? "Stopping"
                                     : ProcessLauncher.HasProcessExited(p.Value.Process) ? "Starting"
                                     : p.Value.Stream_IsDownloading ?? (System.IO.File.Exists(p.Value.FullStreamPath) ? "Connected" : "Connecting"),
-                    runningTime = TimeSpan.FromSeconds((int)(DateTime.UtcNow - p.Value.StartTime).TotalSeconds),
-                    bitrate = p.Value.Bitrate,
-                    cpuUsage = p.Value.ProcessorUsageComputed,
-                    viewers = p.Value.Viewers.Count,
-                    endPlaylist = p.Value.Playlist_IsPlaylistOnEndEvent ? p.Value.Stream.PlayOnEnd : null,
-                    playing = p.Value.Stream.IsPlaylist ? (p.Value.Stream_IngressUri) : null
-                }
-            });
+                        runningTime = TimeSpan.FromSeconds((int)(DateTime.UtcNow - p.Value.StartTime).TotalSeconds),
+                        bitrate = p.Value.Bitrate,
+                        cpuUsage = p.Value.ProcessorUsageComputed,
+                        viewers = p.Value.Viewers.Count,
+                        endPlaylist = p.Value.Playlist_IsPlaylistOnEndEvent ? p.Value.Stream.PlayOnEnd : null,
+                        playing = p.Value.Stream.IsPlaylist ? (await _mediaServerStreamRepository.GetByName(p.Value.Playlist_CurrentlyPlaying!)
+                                                               != null ? p.Value.Playlist_CurrentlyPlaying : p.Value.Stream_IngressUri) : null
+                    }
+                };
+            }));
         }
 
         [HttpGet, Route("GetStreamLogs")]

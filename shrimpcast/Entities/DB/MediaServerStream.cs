@@ -1,5 +1,8 @@
-﻿namespace shrimpcast.Entities.DB
+﻿using Microsoft.EntityFrameworkCore;
+
+namespace shrimpcast.Entities.DB
 {
+    [Index(nameof(Name), IsUnique = true)]
     public class MediaServerStream
     {
         public int MediaServerStreamId { get; set; }
