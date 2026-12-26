@@ -1461,7 +1461,8 @@ namespace shrimpcast.Hubs
 
                 var requiredVotes = Math.Ceiling((float)(75 * amountUsersWatching) / 100);
 
-                var message = $"{connection.Session.SessionNames.Last().Name} has voted to skip {playlistItem} [{amountVotes - amountForceKeep}/{requiredVotes}]";
+                var voteKeepText = amountForceKeep > 0 ? $" ({amountForceKeep} keep{(amountForceKeep > 1 ? "s" : string.Empty)})" : string.Empty;
+                var message = $"{connection.Session.SessionNames.Last().Name} has voted to skip {playlistItem} [{amountVotes - amountForceKeep}/{requiredVotes}]{voteKeepText}";
                 await DispatchSystemMessage(message, true, true);
                 if (amountVotes - amountForceKeep < requiredVotes) return;
             }
