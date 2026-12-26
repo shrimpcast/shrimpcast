@@ -165,6 +165,7 @@ namespace shrimpcast.Hubs
 
             Connection.QueryParams = source;
             Connection.VoteSkip = null;
+            Connection.VoteKeep = null;
             Connection.MasterSkipConfirmed = false;
             await TriggerSourceViewerCountChange(false);
         }
