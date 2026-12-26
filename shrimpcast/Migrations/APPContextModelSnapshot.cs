@@ -482,6 +482,9 @@ namespace shrimpcast.Migrations
                     b.Property<TimeSpan?>("StartAt")
                         .HasColumnType("interval");
 
+                    b.Property<int?>("SubtitleStreamIndex")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Subtitles")
                         .HasColumnType("text");
 

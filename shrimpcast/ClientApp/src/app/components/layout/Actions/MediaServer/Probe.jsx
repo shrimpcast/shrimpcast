@@ -49,6 +49,7 @@ const Probe = ({ onSuccess, value }) => {
       videoTranscodingBitrate: 3072,
       videoTranscodingFramerate: 60,
       videoTranscodingPreset: configs.transcodingPresets[0],
+      subtitleStreamIndex: null,
     },
     audioDefaults = {
       audioStreamIndex: null,
@@ -155,6 +156,20 @@ const Probe = ({ onSuccess, value }) => {
                         value={config.videoTranscodingPreset}
                       />
                     </Stack>
+                    {streams.subtitleStreams?.length ? (
+                      <Stack spacing={1}>
+                        <ComboBox
+                          options={streams.subtitleStreams}
+                          label="Subtitle"
+                          onChange={(e, value) => updateConfig("subtitleStreamIndex", value.index)}
+                          value={
+                            config.subtitleStreamIndex === null
+                              ? streams.subtitleStreams[0]
+                              : streams.subtitleStreams.find((s) => s.index === config.subtitleStreamIndex)
+                          }
+                        />
+                      </Stack>
+                    ) : null}
                   </>
                 )}
               </Stack>
