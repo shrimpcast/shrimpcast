@@ -1290,10 +1290,10 @@ namespace shrimpcast.Hubs
                 case Constants.VOTE_SKIP:
                     await VoteSkip(connection, validationStatus, false, false);
                     break;
-                case Constants.VOTE_KEEP:
-                    await VoteKeep(connection, validationStatus);
+                case Constants.REMOVE_VOTE_SKIP:
+                    await RemoveVoteSkip(connection, validationStatus);
                     break;
-                case Constants.VOTE_FORCE_KEEP:
+                case Constants.VOTE_KEEP:
                     await VoteSkip(connection, validationStatus, false, true);
                     break;
                 case string _message when (connection.Session.IsMod
@@ -1357,7 +1357,7 @@ namespace shrimpcast.Hubs
             throw new Exception(Message);
         }
 
-        private async Task VoteSkip(SignalRConnection connection, bool isValidationStage, bool isMasterSkip, bool isForceKeep)
+        private async Task VoteSkip(SignalRConnection connection, bool isValidationStage, bool isMasterSkip, bool isVoteKeep)
         {
             if (isValidationStage && !Configuration.EnableVoteSkip)
             {
@@ -1419,15 +1419,15 @@ namespace shrimpcast.Hubs
             if (isValidationStage) return;
 
             var currentlyPlaying = _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Stream_IngressUri, null);
-            var playlistItem = currentlyPlaying != string.Empty ? $"[{currentlyPlaying}]" : $"the current item in {userWatching}";
+            var playlistItem = currentlyPlaying != string.Empty ? $"[{currentlyPlaying.Trim()}]" : $"the current item in {userWatching}";
             var hasMasterSkipped = isMasterSkip && connection.MasterSkipConfirmed;
             var skipMessage = hasMasterSkipped ? $"{connection.Session.SessionNames.Last().Name} has master skipped {playlistItem}"
                                                : $"!voteskip achieved. Skipping {playlistItem}";
 
-            if (isForceKeep)
+            if (isVoteKeep)
             {
-                connection.ForceKeep = userWatching;
-                var message = $"{connection.Session.SessionNames.Last().Name} has voted to force keep {playlistItem}";
+                connection.VoteKeep = userWatching;
+                var message = $"{connection.Session.SessionNames.Last().Name} has voted to keep {playlistItem}";
                 await DispatchSystemMessage(message, true, true);
                 return;
             }
@@ -1435,7 +1435,7 @@ namespace shrimpcast.Hubs
             if (!hasMasterSkipped)
             {
                 connection.VoteSkip = userWatching;
-                connection.ForceKeep = null;
+                connection.VoteKeep = null;
                 var recentChatInteractions = await _messageRepository.GetRecentInteractionCount();
 
                 var amountUsersWatching = ActiveConnections.Where(ac => ac.Value.QueryParams == userWatching
@@ -1448,7 +1448,7 @@ namespace shrimpcast.Hubs
                                                    .DistinctBy(ac => ac.Value.RemoteAdress)
                                                    .Count();
 
-                var amountForceKeep = ActiveConnections.Where(ac => ac.Value.ForceKeep == userWatching)
+                var amountForceKeep = ActiveConnections.Where(ac => ac.Value.VoteKeep == userWatching)
                                                        .DistinctBy(ac => ac.Value.RemoteAdress)
                                                        .Count();
 
@@ -1466,11 +1466,11 @@ namespace shrimpcast.Hubs
                                                 false);
         }
 
-        private async Task VoteKeep(SignalRConnection connection, bool isValidationStage)
+        private async Task RemoveVoteSkip(SignalRConnection connection, bool isValidationStage)
         {
             if (isValidationStage && !Configuration.EnableVoteSkip)
             {
-                await RaiseExceptionWithMessage($"{Constants.VOTE_KEEP} is disabled for the moment");
+                await RaiseExceptionWithMessage($"{Constants.REMOVE_VOTE_SKIP} is disabled for the moment");
             }
 
             if (isValidationStage && connection.VoteSkip == null)

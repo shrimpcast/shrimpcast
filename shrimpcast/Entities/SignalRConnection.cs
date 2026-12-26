@@ -14,7 +14,7 @@ namespace shrimpcast.Entities
 
         public string? VoteSkip { get; set; }
 
-        public string? ForceKeep { get; set; }
+        public string? VoteKeep { get; set; }
 
         public bool MasterSkipConfirmed { get; set; }
 
