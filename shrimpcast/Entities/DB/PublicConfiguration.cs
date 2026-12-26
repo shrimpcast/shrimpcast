@@ -77,5 +77,7 @@
         public required bool TurnstileManagedMode { get; set; }
 
         public required bool StripNonASCIIChars { get; set; }
+
+        public required bool IsPollAutomaticMode { get; set; }
     }
 }

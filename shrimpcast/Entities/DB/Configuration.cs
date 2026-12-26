@@ -112,6 +112,22 @@ namespace shrimpcast.Entities.DB
                         new { name = nameof(config.VoteSkipMaxTimeMinutes).ToLower(), label = "Max vote skip time (mins)", value = config.VoteSkipMaxTimeMinutes },
                         new { name = nameof(config.MinSentToParticipate).ToLower(), label = "Minimum sent to participate", value = config.MinSentToParticipate },
                         new { name = nameof(config.PollTitle).ToLower(), label = "Poll title", value = config.PollTitle },
+                        new { name = nameof(config.PlaceholderTitle).ToLower(), label = "Placeholder title", value = config.PlaceholderTitle },
+                    }
+                },
+                new
+                {
+                    name = "DMA",
+                    values = new object[]
+                    {
+                        new { name = nameof(config.IsPollAutomaticMode).ToLower(), label = "Enable automatic mode", value = config.IsPollAutomaticMode },
+                        new { name = nameof(config.MinAutomaticModeVoteThreshold).ToLower(), label = "Minimum threshold votes", value = config.MinAutomaticModeVoteThreshold },
+                        new { name = nameof(config.MinSizeForAutomaticEpisodeMB).ToLower(), label = "Min episode size (MB)", value = config.MinSizeForAutomaticEpisodeMB },
+                        new { name = nameof(config.MinSizeForAutomaticMovieMB).ToLower(), label = "Min movie size (MB)", value = config.MinSizeForAutomaticMovieMB },
+                        new { name = nameof(config.AutomaticModeMediaLanguage).ToLower(), label = "Automatic media language", value = config.AutomaticModeMediaLanguage },
+                        new { name = nameof(config.PollAutomaticModeStream).ToLower(), label = "Automatic mode stream", value = config.PollAutomaticModeStream },
+                        new { name = nameof(config.TorrentClawApiKey).ToLower(), label = "TorrentClaw Api Key", value = config.TorrentClawApiKey },
+                        new { name = nameof(config.TorboxApiKey).ToLower(), label = "TorBox Api Key", value = config.TorboxApiKey },
                     }
                 },
                 new
