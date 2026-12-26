@@ -1288,14 +1288,17 @@ namespace shrimpcast.Hubs
             switch (message)
             {
                 case Constants.VOTE_SKIP:
-                    await VoteSkip(connection, validationStatus, false);
+                    await VoteSkip(connection, validationStatus, false, false);
                     break;
                 case Constants.VOTE_KEEP:
                     await VoteKeep(connection, validationStatus);
                     break;
+                case Constants.VOTE_FORCE_KEEP:
+                    await VoteSkip(connection, validationStatus, false, true);
+                    break;
                 case string _message when (connection.Session.IsMod
                     || connection.Session.IsAdmin) && _message == Constants.MASTER_SKIP:
-                    await VoteSkip(connection, validationStatus, true);
+                    await VoteSkip(connection, validationStatus, true, false);
                     break;
                 default:
                     break;
@@ -1354,7 +1357,7 @@ namespace shrimpcast.Hubs
             throw new Exception(Message);
         }
 
-        private async Task VoteSkip(SignalRConnection connection, bool isValidationStage, bool isMasterSkip)
+        private async Task VoteSkip(SignalRConnection connection, bool isValidationStage, bool isMasterSkip, bool isForceKeep)
         {
             if (isValidationStage && !Configuration.EnableVoteSkip)
             {
@@ -1421,9 +1424,18 @@ namespace shrimpcast.Hubs
             var skipMessage = hasMasterSkipped ? $"{connection.Session.SessionNames.Last().Name} has master skipped {playlistItem}"
                                                : $"!voteskip achieved. Skipping {playlistItem}";
 
+            if (isForceKeep)
+            {
+                connection.ForceKeep = userWatching;
+                var message = $"{connection.Session.SessionNames.Last().Name} has voted to force keep {playlistItem}";
+                await DispatchSystemMessage(message, true, true);
+                return;
+            }
+
             if (!hasMasterSkipped)
             {
                 connection.VoteSkip = userWatching;
+                connection.ForceKeep = null;
                 var recentChatInteractions = await _messageRepository.GetRecentInteractionCount();
 
                 var amountUsersWatching = ActiveConnections.Where(ac => ac.Value.QueryParams == userWatching
@@ -1436,11 +1448,15 @@ namespace shrimpcast.Hubs
                                                    .DistinctBy(ac => ac.Value.RemoteAdress)
                                                    .Count();
 
+                var amountForceKeep = ActiveConnections.Where(ac => ac.Value.ForceKeep == userWatching)
+                                                       .DistinctBy(ac => ac.Value.RemoteAdress)
+                                                       .Count();
+
                 var requiredVotes = Math.Ceiling((float)(75 * amountUsersWatching) / 100);
 
-                var message = $"{connection.Session.SessionNames.Last().Name} has voted to skip {playlistItem} [{amountVotes}/{requiredVotes}]";
+                var message = $"{connection.Session.SessionNames.Last().Name} has voted to skip {playlistItem} [{amountVotes - amountForceKeep}/{requiredVotes}]";
                 await DispatchSystemMessage(message, true, true);
-                if (amountVotes < requiredVotes) return;
+                if (amountVotes - amountForceKeep < requiredVotes) return;
             }
 
             await DispatchSystemMessage(skipMessage, true, true);

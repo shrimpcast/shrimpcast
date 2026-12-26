@@ -4,7 +4,7 @@ namespace shrimpcast.Entities
 {
     public class Constants
     {
-        public const string BACKEND_VERSION = "2.2.7";
+        public const string BACKEND_VERSION = "2.2.8";
 
         public const string PING_COMMAND = "!ping";
 
@@ -39,6 +39,8 @@ namespace shrimpcast.Entities
         public const string VOTE_SKIP = $"{VOTE_COMMAND}skip";
 
         public const string VOTE_KEEP = $"{VOTE_COMMAND}keep";
+
+        public const string VOTE_FORCE_KEEP = $"{VOTE_COMMAND}forcekeep";
 
         public const string MASTER_SKIP = "!masterskip";
 
@@ -86,7 +88,8 @@ namespace shrimpcast.Entities
 
         public readonly static string[] USER_COMMANDS = [
             VOTE_SKIP,
-            VOTE_KEEP
+            VOTE_KEEP,
+            VOTE_FORCE_KEEP,
         ];
 
         public readonly static string[] MOD_COMMANDS = [
