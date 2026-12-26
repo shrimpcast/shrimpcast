@@ -165,6 +165,7 @@ namespace shrimpcast.Hubs
 
             Connection.QueryParams = source;
             Connection.VoteSkip = null;
+            Connection.VoteKeep = null;
             Connection.MasterSkipConfirmed = false;
             await TriggerSourceViewerCountChange(false);
         }
@@ -1288,14 +1289,17 @@ namespace shrimpcast.Hubs
             switch (message)
             {
                 case Constants.VOTE_SKIP:
-                    await VoteSkip(connection, validationStatus, false);
+                    await VoteSkip(connection, validationStatus, false, false);
+                    break;
+                case Constants.REMOVE_VOTE_SKIP:
+                    await RemoveVoteSkip(connection, validationStatus);
                     break;
                 case Constants.VOTE_KEEP:
-                    await VoteKeep(connection, validationStatus);
+                    await VoteSkip(connection, validationStatus, false, true);
                     break;
                 case string _message when (connection.Session.IsMod
                     || connection.Session.IsAdmin) && _message == Constants.MASTER_SKIP:
-                    await VoteSkip(connection, validationStatus, true);
+                    await VoteSkip(connection, validationStatus, true, false);
                     break;
                 default:
                     break;
@@ -1354,7 +1358,7 @@ namespace shrimpcast.Hubs
             throw new Exception(Message);
         }
 
-        private async Task VoteSkip(SignalRConnection connection, bool isValidationStage, bool isMasterSkip)
+        private async Task VoteSkip(SignalRConnection connection, bool isValidationStage, bool isMasterSkip, bool isVoteKeep)
         {
             if (isValidationStage && !Configuration.EnableVoteSkip)
             {
@@ -1413,17 +1417,32 @@ namespace shrimpcast.Hubs
                 await RaiseExceptionWithMessage("Are you sure you want to skip this item? DO NOT abuse this feature. Send it again to confirm.");
             }
 
+            if (isValidationStage && isVoteKeep && connection.VoteKeep == userWatching)
+            {
+                await RaiseExceptionWithMessage($"You already voted to keep this item.");
+            }
+
             if (isValidationStage) return;
 
             var currentlyPlaying = _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Stream_IngressUri, null);
-            var playlistItem = currentlyPlaying != string.Empty ? $"[{currentlyPlaying}]" : $"the current item in {userWatching}";
+            var playlistItem = currentlyPlaying != string.Empty ? $"[{currentlyPlaying.Trim()}]" : $"the current item in {userWatching}";
             var hasMasterSkipped = isMasterSkip && connection.MasterSkipConfirmed;
             var skipMessage = hasMasterSkipped ? $"{connection.Session.SessionNames.Last().Name} has master skipped {playlistItem}"
                                                : $"!voteskip achieved. Skipping {playlistItem}";
 
+            if (isVoteKeep)
+            {
+                connection.VoteKeep = userWatching;
+                connection.VoteSkip = null;
+                var message = $"{connection.Session.SessionNames.Last().Name} has voted to keep {playlistItem}";
+                await DispatchSystemMessage(message, true, true);
+                return;
+            }
+
             if (!hasMasterSkipped)
             {
                 connection.VoteSkip = userWatching;
+                connection.VoteKeep = null;
                 var recentChatInteractions = await _messageRepository.GetRecentInteractionCount();
 
                 var amountUsersWatching = ActiveConnections.Where(ac => ac.Value.QueryParams == userWatching
@@ -1436,11 +1455,15 @@ namespace shrimpcast.Hubs
                                                    .DistinctBy(ac => ac.Value.RemoteAdress)
                                                    .Count();
 
+                var amountForceKeep = ActiveConnections.Where(ac => ac.Value.VoteKeep == userWatching)
+                                                       .DistinctBy(ac => ac.Value.RemoteAdress)
+                                                       .Count();
+
                 var requiredVotes = Math.Ceiling((float)(75 * amountUsersWatching) / 100);
 
-                var message = $"{connection.Session.SessionNames.Last().Name} has voted to skip {playlistItem} [{amountVotes}/{requiredVotes}]";
+                var message = $"{connection.Session.SessionNames.Last().Name} has voted to skip {playlistItem} [{amountVotes - amountForceKeep}/{requiredVotes}]";
                 await DispatchSystemMessage(message, true, true);
-                if (amountVotes < requiredVotes) return;
+                if (amountVotes - amountForceKeep < requiredVotes) return;
             }
 
             await DispatchSystemMessage(skipMessage, true, true);
@@ -1450,11 +1473,11 @@ namespace shrimpcast.Hubs
                                                 false);
         }
 
-        private async Task VoteKeep(SignalRConnection connection, bool isValidationStage)
+        private async Task RemoveVoteSkip(SignalRConnection connection, bool isValidationStage)
         {
             if (isValidationStage && !Configuration.EnableVoteSkip)
             {
-                await RaiseExceptionWithMessage($"{Constants.VOTE_KEEP} is disabled for the moment");
+                await RaiseExceptionWithMessage($"{Constants.REMOVE_VOTE_SKIP} is disabled for the moment");
             }
 
             if (isValidationStage && connection.VoteSkip == null)
