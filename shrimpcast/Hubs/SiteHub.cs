@@ -1416,6 +1416,11 @@ namespace shrimpcast.Hubs
                 await RaiseExceptionWithMessage("Are you sure you want to skip this item? DO NOT abuse this feature. Send it again to confirm.");
             }
 
+            if (isValidationStage && isVoteKeep && connection.VoteKeep == userWatching)
+            {
+                await RaiseExceptionWithMessage($"You already voted to keep this item.");
+            }
+
             if (isValidationStage) return;
 
             var currentlyPlaying = _mediaServerStreamRepository.GetFilenameFromUrlQueryParams(streamInfo!.Stream_IngressUri, null);
@@ -1427,6 +1432,7 @@ namespace shrimpcast.Hubs
             if (isVoteKeep)
             {
                 connection.VoteKeep = userWatching;
+                connection.VoteSkip = null;
                 var message = $"{connection.Session.SessionNames.Last().Name} has voted to keep {playlistItem}";
                 await DispatchSystemMessage(message, true, true);
                 return;
