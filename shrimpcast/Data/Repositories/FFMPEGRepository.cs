@@ -497,10 +497,11 @@ namespace shrimpcast.Data.Repositories
 
         public void CleanExistingVotes(string streamName)
         {
-            var connectionsWithVotes = _activeConnections.All.Where(ac => ac.Value.VoteSkip == streamName || ac.Value.MasterSkipConfirmed);
+            var connectionsWithVotes = _activeConnections.All.Where(ac => ac.Value.QueryParams == streamName);
             foreach (var connectionWithVote in connectionsWithVotes)
             {
                 connectionWithVote.Value.VoteSkip = null;
+                connectionWithVote.Value.VoteKeep = null;
                 connectionWithVote.Value.MasterSkipConfirmed = false;
             }
         }
