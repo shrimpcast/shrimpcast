@@ -2,6 +2,7 @@ using Newtonsoft.Json;
 using shrimpcast.Data.Repositories.Interfaces;
 using shrimpcast.Entities;
 using shrimpcast.Entities.DTO;
+using System.Text;
 using System.Text.Json;
 
 namespace shrimpcast.Data.Repositories
@@ -30,12 +31,16 @@ namespace shrimpcast.Data.Repositories
             var description = $"{configuration.GoldenPassTitle} golden pass - {identifier}";
             using var client = new HttpClient() { Timeout = TimeSpan.FromSeconds(15) };
             var request = GetRequest($"stores/{configuration.BTCServerStoreId}/invoices", true);
-            var payload = "{\"metadata\": {\"itemDesc\": \"{0}\", \"orderId\": \"{1}\"},\"amount\": \"{2}\"}"
-                          .Replace("{0}", description)
-                          .Replace("{1}", $"{sessionId}")
-                          .Replace("{2}", $"{amount}");
-            var content = new StringContent(payload, null, "application/json");
-            request.Content = content;
+            var payload = JsonConvert.SerializeObject(new
+            {
+                metadata = new
+                {
+                    itemDesc = description,
+                    orderId = sessionId.ToString(),
+                },
+                amount = amount.ToString(),
+            });
+            request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
             var response = await client.SendAsync(request);
             response.EnsureSuccessStatusCode();
             var responseContent = await response.Content.ReadAsStringAsync();
